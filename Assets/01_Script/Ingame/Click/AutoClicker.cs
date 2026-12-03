@@ -31,8 +31,8 @@ public class AutoClicker : MonoBehaviour
             return;
         }
 
-        // 시간을 0으로 돌리고 대미지 1로 때린다.
+        // 시간을 0으로 돌리고 자동 파워만큼 때린다.
         _elapsed = 0f;
-        _capybara.Hit(1);
+        _capybara.Hit(GameManager.Instance.AutoPower);
     }
 }
