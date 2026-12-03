@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 8302042093286026722}
   - component: {fileID: 8440794016733037633}
   - component: {fileID: 1753083437396230796}
+  - component: {fileID: 5999920268231982723}
+  - component: {fileID: 2040468183343932917}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -114,6 +116,36 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &5999920268231982723
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 97251819901635903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29d4180a5c0e32846bbb274a3ab35008, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ScaleFeedback
+  _punchScale: 0.2
+  _punchDuration: 0.15
+  _punchVibrato: 5
+  _punchElasticity: 0.5
+--- !u!114 &2040468183343932917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 97251819901635903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7369de8365123a49b5ab9d9f78b5487, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FlashFeedback
+  _flashColor: {r: 1, g: 0, b: 0, a: 1}
+  _flashDuration: 0.2
 --- !u!1 &5172437073193110396
 GameObject:
   m_ObjectHideFlags: 0
@@ -124,6 +156,10 @@ GameObject:
   m_Component:
   - component: {fileID: 182053324984472237}
   - component: {fileID: 6029854619552698038}
+  - component: {fileID: 2965360521841298982}
+  - component: {fileID: 4699742989355904463}
+  - component: {fileID: 2998046070640371823}
+  - component: {fileID: 1350660133477637225}
   m_Layer: 0
   m_Name: Capybara
   m_TagString: Untagged
@@ -193,3 +229,59 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 2.87, y: 2.05}
   m_EdgeRadius: 0
+--- !u!114 &2965360521841298982
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5172437073193110396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 831c63c1d1d3ccc429cb0c96b45ab0de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FeedbackContainer
+--- !u!114 &4699742989355904463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5172437073193110396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8f78c9dbd2c39943b3bc4e2070bd194, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DamageFloaterFeedback
+  _damageFloaterPrefab: {fileID: 24567561282545706, guid: 46fdc9ff59bf72432db1657282610f6e, type: 3}
+  _offsetX: 0.3
+  _offsetY: 0.15
+  _defaultCapacity: 10
+  _maxSize: 30
+--- !u!114 &2998046070640371823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5172437073193110396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d17fb77ae9c6c454491674acc91d17d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EffectFeedback
+  _effectPrefab: {fileID: 5777515545710512738, guid: 9c917dcc265a2904a99123cf2a3b82ec, type: 3}
+  _defaultCapacity: 10
+  _maxSize: 30
+--- !u!114 &1350660133477637225
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5172437073193110396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69a627b63a9a6504aad9ab4bec982496, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Capybara
