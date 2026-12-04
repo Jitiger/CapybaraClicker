@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// 업그레이드 다섯 개를 만들고 레벨을 올리는 싱글톤 클래스.
+public class UpgradeManager : SingletonBehaviour<UpgradeManager>
+{
+    [SerializeField] private UpgradeSpecTableSO _specTable;
+
+    private readonly Upgrade[] _upgrades = new Upgrade[Enum.GetValues(typeof(UpgradeType)).Length];
+
+    private IUpgradeRepository _repository;
+
+    // 레벨이 오를 때마다 오른 업그레이드를 담아 호출되는 이벤트.
+    public event Action<Upgrade> OnUpgradeChanged;
+
+    protected override void OnAwake()
+    {
+        // 저장소를 만들고 테이블의 줄마다 업그레이드를 만든다.
+        _repository = new PlayerPrefsUpgradeRepository();
+        CreateUpgrades();
+    }
+
+    public Upgrade Get(UpgradeType type)
+    {
+        // 이 종류의 업그레이드를 돌려준다.
+        return _upgrades[(int)type];
+    }
+
+    public bool TryLevelUp(UpgradeType type)
+    {
+        // 최대 레벨이면 올리지 않는다.
+        Upgrade upgrade = _upgrades[(int)type];
+        if (!upgrade.TryLevelUp())
+        {
+            return false;
+        }
+
+        // 오른 종류 하나만 저장하고 구독자에게 알린다.
+        _repository.SaveLevel(type, upgrade.Level);
+        OnUpgradeChanged?.Invoke(upgrade);
+        return true;
+    }
+
+    private void CreateUpgrades()
+    {
+        // 테이블이 연결되지 않았으면 시작할 수 없다.
+        if (_specTable == null)
+        {
+            throw new InvalidOperationException("UpgradeSpecTableSO가 연결되지 않았습니다.");
+        }
+
+        // 줄마다 저장된 레벨을 0~최대 레벨로 잘라 업그레이드를 만든다. 겹친 종류는 모아 둔다.
+        List<UpgradeType> duplicated = new List<UpgradeType>();
+        foreach (UpgradeSpec spec in _specTable.Specs)
+        {
+            int index = (int)spec.Type;
+            if (_upgrades[index] != null)
+            {
+                duplicated.Add(spec.Type);
+                continue;
+            }
+
+            int level = Mathf.Clamp(_repository.LoadLevel(spec.Type), 0, Mathf.Max(spec.MaxLevel, 0));
+            _upgrades[index] = new Upgrade(spec, level);
+        }
+
+        // 빠진 종류를 모은다.
+        List<UpgradeType> missing = new List<UpgradeType>();
+        for (int i = 0; i < _upgrades.Length; i++)
+        {
+            if (_upgrades[i] == null)
+            {
+                missing.Add((UpgradeType)i);
+            }
+        }
+
+        // 다섯 종류가 한 번씩 있지 않으면 무엇이 문제인지 알린다.
+        if (duplicated.Count > 0 || missing.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"UpgradeSpecTable에는 업그레이드 종류가 한 번씩 있어야 합니다. 빠짐: [{string.Join(", ", missing)}], 겹침: [{string.Join(", ", duplicated)}]");
+        }
+    }
+}
