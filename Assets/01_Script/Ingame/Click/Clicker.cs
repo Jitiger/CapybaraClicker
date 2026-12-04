@@ -27,7 +27,7 @@ public class Clicker : MonoBehaviour
         // Capybara가 붙어 있으면 누른 자리에 클릭 파워만큼 때린다.
         if (hitCollider.TryGetComponent(out Capybara capybara))
         {
-            capybara.Hit(new ClickInfo(GameManager.Instance.ClickPower, worldPosition, ClickType.Manual));
+            capybara.Hit(new ClickInfo(UpgradeManager.Instance.ClickPower, worldPosition, ClickType.Manual));
         }
     }
 }
