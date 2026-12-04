@@ -43,7 +43,7 @@ public class DamageFloater : MonoBehaviour
         // 위치, 글자, 색, 크기를 처음 상태로 맞춘다.
         transform.position = clickInfo.HitPosition;
         transform.localScale = Vector3.one * (targetScale * 0.3f);
-        _damageText.text = clickInfo.Damage.ToFormattedString();
+        _damageText.text = "+" + clickInfo.Damage.ToFormattedString();
         _damageText.color = color;
 
         // 튀어나오고, 올라가고, 흐려지는 연출을 한 Sequence로 묶는다.
