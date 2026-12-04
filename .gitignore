@@ -108,3 +108,6 @@ InitTestScene*.unity*
 !Tools/Lint/Lint.csproj
 Tools/Lint/bin/
 Tools/Lint/obj/
+
+# Archify 구조 그림
+.archify/
