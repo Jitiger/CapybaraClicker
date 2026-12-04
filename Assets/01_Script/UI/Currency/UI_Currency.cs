@@ -13,8 +13,8 @@ public class UI_Currency : MonoBehaviour
         CurrencyManager.Instance.OnCurrencyChanged += Refresh;
 
         // 현재 잔액으로 두 칸을 한 번 맞춘다.
-        Refresh(CurrencyType.Gold);
-        Refresh(CurrencyType.Gem);
+        Refresh(CurrencyManager.Instance.Get(CurrencyType.Gold));
+        Refresh(CurrencyManager.Instance.Get(CurrencyType.Gem));
     }
 
     private void OnDestroy()
@@ -29,16 +29,16 @@ public class UI_Currency : MonoBehaviour
         CurrencyManager.Instance.OnCurrencyChanged -= Refresh;
     }
 
-    private void Refresh(CurrencyType type)
+    private void Refresh(Currency balance)
     {
         // 바뀐 종류의 칸만 고른다.
-        TextMeshProUGUI text = type == CurrencyType.Gold ? _goldText : _gemText;
+        TextMeshProUGUI text = balance.Type == CurrencyType.Gold ? _goldText : _gemText;
         if (text == null)
         {
             return;
         }
 
-        // 잔액을 짧은 숫자 형식으로 적는다.
-        text.text = CurrencyManager.Instance.Get(type).ToFormattedString();
+        // 잔액을 Currency의 형식으로 적는다.
+        text.text = balance.ToFormattedString();
     }
 }

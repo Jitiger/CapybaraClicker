@@ -21,7 +21,7 @@ public class Capybara : MonoBehaviour
         }
 
         // 대미지만큼 골드를 올린다.
-        CurrencyManager.Instance.Add(CurrencyType.Gold, clickInfo.Damage);
+        CurrencyManager.Instance.Add(new Currency(CurrencyType.Gold, clickInfo.Damage));
 
         // 붙어 있는 피드백을 모두 재생한다.
         _feedbackContainer.PlayAll(clickInfo);
