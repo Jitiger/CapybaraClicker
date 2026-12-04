@@ -19,7 +19,7 @@ public static class NumberExtension
             unitIndex++;
         }
 
-        // 소수 첫째 자리까지 단위와 함께 보여 준다.
-        return value.ToString("0.#") + Units[unitIndex];
+        // 소수 둘째 자리까지 단위와 함께 보여 준다.
+        return value.ToString("0.##") + Units[unitIndex];
     }
 }

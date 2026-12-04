@@ -62,6 +62,7 @@ Unity에서 더 지키는 것:
 - 인스펙터로 내보낼 필드는 [SerializeField] private _camelCase로 쓴다. public 필드를 쓰지 않는다.
 - Awake, Update 같은 Unity 메서드에도 private을 적는다.
 - 코드에 한국어 주석을 단다. 클래스 위에 무엇을 하는 클래스인지 한 줄, 메서드 안에는 단계마다 한 줄을 적는다.
+- 매니저 싱글톤은 SingletonBehaviour<T>를 상속한다. 초기화는 Awake 대신 OnAwake를 재정의해 넣는다.
 
 ## 인게임 구조
 
