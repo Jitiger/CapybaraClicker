@@ -6,7 +6,7 @@ public class LocalAuthService : IAuthService
 {
     private const string KeyPrefix = "Auth_";
 
-    public AuthResult SignUp(Account account)
+    public AuthResult Register(Account account)
     {
         // 계정이 비어 있으면 처리할 수 없다.
         if (account == null)
@@ -36,7 +36,7 @@ public class LocalAuthService : IAuthService
         return new AuthResult(true, null);
     }
 
-    public AuthResult SignIn(Account account)
+    public AuthResult LogIn(Account account)
     {
         // 계정이 비어 있으면 처리할 수 없다.
         if (account == null)
@@ -67,7 +67,7 @@ public class LocalAuthService : IAuthService
         return new AuthResult(true, null);
     }
 
-    public void SignOut()
+    public void LogOut()
     {
         // 이 기기에는 로그인 상태를 따로 저장하지 않으므로 지울 것이 없다.
     }

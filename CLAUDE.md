@@ -23,6 +23,9 @@
 | 클릭 파워·자동 파워 | ClickPower, AutoPower |
 | 업그레이드 | UpgradeType, UpgradeSpec |
 | 계정 | Account, PlayerId |
+| 회원가입 | Register |
+| 로그인 | LogIn |
+| 로그아웃 | LogOut |
 | 출석 | AttendanceManager |
 
 ## 파일 자리
