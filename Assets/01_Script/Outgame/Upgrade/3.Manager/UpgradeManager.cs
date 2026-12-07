@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // 업그레이드 다섯 개를 만들고 레벨을 올리며, 산 업그레이드로 파워를 계산하는 싱글톤 클래스.
 public class UpgradeManager : SingletonBehaviour<UpgradeManager>
@@ -9,6 +10,8 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
     private readonly Upgrade[] _upgrades = new Upgrade[Enum.GetValues(typeof(UpgradeType)).Length];
 
+    private const string LoginSceneName = "LoginScene";
+
     private IUpgradeRepository _repository;
 
     // 레벨이 오를 때마다 오른 업그레이드를 담아 호출되는 이벤트.
@@ -16,8 +19,17 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
 
     protected override void OnAwake()
     {
-        // 저장소를 만들고 테이블의 줄마다 업그레이드를 만든다.
-        _repository = new PlayerPrefsUpgradeRepository();
+        // 로그인하지 않았으면 경고를 남기고 로그인 씬을 연다. 씬이 바뀌기 전까지는 레벨 0으로 만들어 둔다.
+        if (AccountManager.Instance == null || !AccountManager.Instance.IsLoggedIn)
+        {
+            Debug.LogWarning("로그인한 계정이 없어 LoginScene을 엽니다. (UpgradeManager)");
+            CreateUpgrades();
+            SceneManager.LoadScene(LoginSceneName);
+            return;
+        }
+
+        // 로그인한 계정의 저장소를 만들고 테이블의 줄마다 업그레이드를 만든다.
+        _repository = new PlayerPrefsUpgradeRepository(AccountManager.Instance.Email);
         CreateUpgrades();
     }
 
@@ -48,8 +60,8 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return false;
         }
 
-        // 오른 종류 하나만 저장하고 구독자에게 알린다.
-        _repository.SaveLevel(type, upgrade.Level);
+        // 오른 종류 하나만 저장하고 구독자에게 알린다. 저장소가 없으면(로그인 전) 저장하지 않는다.
+        _repository?.SaveLevel(type, upgrade.Level);
         OnUpgradeChanged?.Invoke(upgrade);
         return true;
     }
@@ -73,7 +85,8 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
                 continue;
             }
 
-            int level = Mathf.Clamp(_repository.LoadLevel(spec.Type), 0, Mathf.Max(spec.MaxLevel, 0));
+            int savedLevel = _repository != null ? _repository.LoadLevel(spec.Type) : 0;
+            int level = Mathf.Clamp(savedLevel, 0, Mathf.Max(spec.MaxLevel, 0));
             _upgrades[index] = new Upgrade(spec, level);
         }
 

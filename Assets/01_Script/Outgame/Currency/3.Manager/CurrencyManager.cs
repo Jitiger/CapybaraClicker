@@ -1,9 +1,13 @@
 using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // 골드와 젬 같은 재화의 잔액을 들고 더하고 빼는 싱글톤 클래스.
 public class CurrencyManager : SingletonBehaviour<CurrencyManager>
 {
     private readonly Currency[] _balances = new Currency[(int)CurrencyType.Count];
+
+    private const string LoginSceneName = "LoginScene";
 
     private ICurrencyRepository _repository;
 
@@ -12,8 +16,17 @@ public class CurrencyManager : SingletonBehaviour<CurrencyManager>
 
     protected override void OnAwake()
     {
-        // 저장소를 만들고 저장된 잔액을 불러온다.
-        _repository = new PlayerPrefsCurrencyRepository();
+        // 로그인하지 않았으면 경고를 남기고 로그인 씬을 연다. 씬이 바뀌기 전까지는 0으로 채워 둔다.
+        if (AccountManager.Instance == null || !AccountManager.Instance.IsLoggedIn)
+        {
+            Debug.LogWarning("로그인한 계정이 없어 LoginScene을 엽니다. (CurrencyManager)");
+            FillZero();
+            SceneManager.LoadScene(LoginSceneName);
+            return;
+        }
+
+        // 로그인한 계정의 저장소를 만들고 저장된 잔액을 불러온다.
+        _repository = new PlayerPrefsCurrencyRepository(AccountManager.Instance.Email);
         LoadBalances();
     }
 
@@ -61,10 +74,19 @@ public class CurrencyManager : SingletonBehaviour<CurrencyManager>
         }
     }
 
+    private void FillZero()
+    {
+        // 재화 종류마다 0을 넣는다.
+        for (int i = 0; i < (int)CurrencyType.Count; i++)
+        {
+            _balances[i] = new Currency((CurrencyType)i, 0);
+        }
+    }
+
     private void SaveAndNotify(Currency balance)
     {
-        // 바뀐 종류의 잔액 하나만 저장하고 구독자에게 알린다.
-        _repository.Save(balance);
+        // 바뀐 종류의 잔액 하나만 저장하고 구독자에게 알린다. 저장소가 없으면(로그인 전) 저장하지 않는다.
+        _repository?.Save(balance);
         OnCurrencyChanged?.Invoke(balance);
     }
 }
