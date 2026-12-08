@@ -1,13 +1,13 @@
 ---
 name: tdd-green
-description: 지금 실패하는 EditMode 테스트를 하나씩 통과시키는 최소한의 구현만 쓸 때 쓴다. `/tdd-green 1`처럼 이슈 번호를 준다. stub의 `throw new NotImplementedException();`을 실제 코드로 바꾸고, 통과할 때마다 docs/features/{기능}/issue-{N}.md의 시나리오를 [x]로 바꾼다. tdd-red 다음 단계(TDD의 Green)다.
+description: 지금 실패하는 EditMode 테스트를 하나씩 통과시키는 최소한의 구현만 쓸 때 쓴다. `/tdd-green fever 1`처럼 기능 이름과 이슈 번호를 준다(기능 폴더가 하나뿐이면 번호만 줘도 된다). stub의 `throw new NotImplementedException();`을 실제 코드로 바꾸고, 통과할 때마다 docs/features/{기능}/issue-{N}.md의 시나리오를 [x]로 바꾼다. tdd-red 다음 단계(TDD의 Green)다.
 ---
 
 # 테스트 통과시키기 (tdd-green)
 
 `tdd-red`로 만든 실패하는 테스트를 통과시키는 절차다. 실패하는 테스트 **하나씩**, 그 테스트를 통과시키는 **최소한의 코드**만 쓴다. 이 Skill은 테스트가 요구하는 구현만 쓴다. 커밋은 사용자가 요청할 때만 한다.
 
-입력: 이슈 번호 (`$ARGUMENTS`). 예: `/tdd-green 1`
+입력: `[기능] 이슈번호` (`$ARGUMENTS`). 예: `/tdd-green fever 1`. 기능 이름을 빼고 번호만 주면 `docs/features/`의 기능 폴더가 하나뿐일 때만 그 폴더를 쓰고, 여럿이면 어느 기능인지 묻고 멈춘다.
 
 ## 지켜야 할 것
 
@@ -28,8 +28,8 @@ description: 지금 실패하는 EditMode 테스트를 하나씩 통과시키는
 
 ## 0. 준비
 
-1. `$ARGUMENTS`에서 이슈 번호 N을 읽는다. 숫자가 아니거나 비었으면 사용법(`/tdd-green 1`)을 알리고 멈춘다.
-2. 기능 폴더를 정한다. `docs/features/*/issue-{N}.md`가 하나뿐이면 그 폴더다. 여럿이면 사용자에게 묻는다. 없으면 `/test-scenarios {N}`과 `/tdd-red {N}`을 먼저 하라고 알리고 멈춘다.
+1. `$ARGUMENTS`를 읽는다. 말이 둘이면 앞이 기능 이름, 뒤가 이슈 번호 N이다. 하나뿐이면 이슈 번호로 보고 기능은 아래 2번에서 정한다. 번호가 숫자가 아니거나 비었으면 사용법(`/tdd-green fever 1`)을 알리고 멈춘다.
+2. 기능 폴더를 정한다. `$ARGUMENTS`에 기능 이름이 있으면 `docs/features/{그 이름}/`이다. 없으면 `docs/features/*/issue-{N}.md`가 하나뿐일 때만 그 폴더를 쓰고, 여럿이면 어느 기능인지 묻고 멈춘다. `issue-{N}.md`가 없으면 `/test-scenarios {기능} {N}`과 `/tdd-red {기능} {N}`을 먼저 하라고 알리고 멈춘다.
 3. `issue-{N}.md`의 시그니처와 시나리오(순서)를 읽는다. 시나리오가 가리키는 stub과 테스트 파일이 있는지 본다. 없으면 `/tdd-red {N}`을 먼저 하라고 알리고 멈춘다.
 4. 테스트와 stub이 이미 있는 폴더(`Assets/01_Script/Outgame/{도메인}/`, `Assets/01_Script/Tests/Editor/{도메인}/`)의 코드를 읽는다.
 

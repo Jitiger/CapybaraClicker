@@ -1,13 +1,18 @@
 ---
 name: tdd-auto-loop
-description: 이슈를 받아 시나리오·Red·Green·화면 연결·Play 확인·완료 조건 검증·Refactor·커밋까지 사람에게 묻지 않고 끝까지 돌릴 때 쓴다. `/tdd-auto-loop 2` 또는 `/tdd-auto-loop 2-5`처럼 docs/features/{기능}/issues.md의 이슈 번호나 범위를 준다. 단계마다 서브에이전트를 따로 띄우고 정해진 JSON만 받으며, 멈추는 조건에 걸리면 이유를 issue-{N}.md에 적고 끝낸다.
+description: 이슈를 받아 시나리오·Red·Green·화면 연결·Play 확인·완료 조건 검증·Refactor·커밋까지 사람에게 묻지 않고 끝까지 돌릴 때 쓴다. `/tdd-auto-loop fever 1` 또는 `/tdd-auto-loop fever 1-3`처럼 기능 이름과 docs/features/{기능}/issues.md의 이슈 번호나 범위를 준다(기능 폴더가 하나뿐이면 번호만 줘도 된다). 단계마다 서브에이전트를 따로 띄우고 정해진 JSON만 받으며, 멈추는 조건에 걸리면 이유를 issue-{N}.md에 적고 끝낸다.
 ---
 
 # 자율 TDD 루프 (tdd-auto-loop)
 
 이슈 하나를 `test-scenarios` → `tdd-red` → `tdd-green` → 화면 연결 → Play 확인 → `ac-verifier` → `tdd-refactor` → 커밋 순서로 끝까지 돌린다. 사람에게 묻지 않는다. 멈출 조건에 걸리면 이유를 적고 끝낸다.
 
-입력: 이슈 번호 하나(`2`)나 범위(`2-5`). 범위면 한 이슈씩 차례로 돌리고, 한 이슈가 STOP이면 거기서 멈추고 다음 이슈로 넘어가지 않는다.
+입력: `[기능] 이슈번호` (`$ARGUMENTS`). 이슈 번호는 하나(`1`)나 범위(`1-3`)다. 예: `/tdd-auto-loop fever 1-3`.
+
+- `$ARGUMENTS`의 말이 둘이면 앞이 기능 이름, 뒤가 이슈 번호(범위)다.
+- 기능 이름을 빼고 번호만 주면 `docs/features/`의 기능 폴더가 하나뿐일 때만 그 폴더를 쓰고, 여럿이면 어느 기능인지 알리고 멈춘다.
+- **하위 Skill과 에이전트를 부를 때는 언제나 기능 이름을 함께 넘긴다.** `/test-scenarios {기능} {N}`, `/tdd-red {기능} {N}`, `/tdd-green {기능} {N}`, `/tdd-refactor {기능} {N}`, `ac-verifier`에는 기능 이름과 이슈 번호를 준다.
+- 범위면 한 이슈씩 차례로 돌리고, 한 이슈가 STOP이면 거기서 멈추고 다음 이슈로 넘어가지 않는다.
 
 ## 지켜야 할 것
 
