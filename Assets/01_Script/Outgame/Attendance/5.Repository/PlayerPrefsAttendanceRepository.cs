@@ -60,7 +60,7 @@ public class PlayerPrefsAttendanceRepository : IAttendanceRepository
         // 깨졌으면 둘 다 기본값으로 돌려 어긋난 상태를 만들지 않고, 경고만 한 줄 남긴다.
         if (isBroken)
         {
-            Debug.LogWarning($"출석 저장값이 깨져 처음 출석으로 되돌립니다. (칸 수: {claimedCount}, 날짜: \"{rawDate}\")");
+            Debug.LogWarning($"{_email}의 출석 저장값이 깨져 처음 출석으로 되돌립니다. (칸 수: {claimedCount}, 날짜: \"{rawDate}\")");
             return new Attendance();
         }
 

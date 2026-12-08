@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 // 화면을 누른 자리의 카피바라를 찾아 때리는 클래스.
@@ -9,6 +10,12 @@ public class Clicker : MonoBehaviour
         // 포인터가 없거나 이번 프레임에 누르지 않았으면 끝낸다.
         Pointer pointer = Pointer.current;
         if (pointer == null || !pointer.press.wasPressedThisFrame)
+        {
+            return;
+        }
+
+        // 출석 창 같은 UI 위를 눌렀으면 뒤의 카피바라는 맞지 않는다.
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
         {
             return;
         }
