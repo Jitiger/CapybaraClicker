@@ -199,7 +199,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6638576285521383656}
-  - component: {fileID: 5280800778550110017}
   m_Layer: 5
   m_Name: UI_FeverGauge
   m_TagString: Untagged
@@ -228,23 +227,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &5280800778550110017
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3996805356921658681}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aea0c6c1b635fe54f842b0b861f9fc93, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UI_FeverGauge
-  _fill: {fileID: 1645981922119827633}
-  _percent: {fileID: 8877124362840563810}
-  _banner: {fileID: 1304464863753255042}
-  _normalFillSprite: {fileID: 21300000, guid: 3ca31c7467544bd0b9de93c99ed3c922, type: 3}
-  _feverFillSprite: {fileID: 21300000, guid: 0db8b092e8d74ba2a417a0b3d1baf8bb, type: 3}
 --- !u!1 &4262963090430781380
 GameObject:
   m_ObjectHideFlags: 0
@@ -407,7 +389,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: -1183493901
+  m_TextStyleHashCode: 0
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
