@@ -6,7 +6,7 @@ public class ClaimAttendanceUseCase
         // 두 매니저가 모두 있고 오늘 받을 수 있을 때만 수령할 수 있다.
         return AttendanceManager.Instance != null
             && CurrencyManager.Instance != null
-            && AttendanceManager.Instance.CanClaimToday;
+            && AttendanceManager.Instance.CanClaim;
     }
 
     public bool Execute()
@@ -18,7 +18,13 @@ public class ClaimAttendanceUseCase
         }
 
         // 기록하면 오늘 받을 칸이 바뀌므로, 줄 보상은 기록하기 전에 읽어 둔다.
-        Currency reward = AttendanceManager.Instance.GetReward(AttendanceManager.Instance.TodayDay);
+        int? claimableDay = AttendanceManager.Instance.ClaimableDay;
+        if (claimableDay == null)
+        {
+            return false;
+        }
+
+        Currency reward = AttendanceManager.Instance.GetReward(claimableDay.Value);
 
         // 먼저 받은 것으로 적고 저장한다. 저장이 끝난 뒤에 주어야 같은 보상을 두 번 받지 않는다.
         if (!AttendanceManager.Instance.TryClaim())

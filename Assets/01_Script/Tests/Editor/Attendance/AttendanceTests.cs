@@ -11,11 +11,11 @@ public class AttendanceTests
     public void 처음_출석하면_받을_수_있고_오늘_받을_칸은_1이다()
     {
         // 준비: 한 번도 받지 않은 출석을 만든다.
-        Attendance attendance = Attendance.Empty;
+        Attendance attendance = new Attendance();
 
         // 실행과 확인: 받을 수 있고, 오늘 받을 칸은 1이며, 체크로 보일 칸은 없어야 한다.
         Assert.That(attendance.CanClaim(Today), Is.True);
-        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(1));
+        Assert.That(attendance.GetClaimableDay(Today), Is.EqualTo(1));
         Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(0));
     }
 
@@ -27,7 +27,7 @@ public class AttendanceTests
 
         // 실행과 확인: 받을 수 없고, 오늘 받을 칸이 없으며, 체크는 세 칸이어야 한다.
         Assert.That(attendance.CanClaim(Today), Is.False);
-        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(0));
+        Assert.That(attendance.GetClaimableDay(Today), Is.Null);
         Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(3));
     }
 
@@ -39,7 +39,7 @@ public class AttendanceTests
 
         // 실행과 확인: 받을 수 있고, 오늘 받을 칸은 4이며, 체크는 아직 세 칸이어야 한다.
         Assert.That(attendance.CanClaim(Today), Is.True);
-        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(4));
+        Assert.That(attendance.GetClaimableDay(Today), Is.EqualTo(4));
         Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(3));
     }
 
@@ -59,7 +59,7 @@ public class AttendanceTests
     public void 처음_출석에서_수령하면_한_칸이_되고_오늘은_더_받을_수_없다()
     {
         // 준비: 한 번도 받지 않은 출석을 만든다.
-        Attendance attendance = Attendance.Empty;
+        Attendance attendance = new Attendance();
 
         // 실행: 오늘 날짜로 수령한다.
         bool result = attendance.TryClaim(Today);
@@ -107,7 +107,7 @@ public class AttendanceTests
 
         // 실행과 확인: 1일차로 돌아가지 않고 세 번째 칸이 열려야 한다.
         Assert.That(attendance.CanClaim(Today), Is.True);
-        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(3));
+        Assert.That(attendance.GetClaimableDay(Today), Is.EqualTo(3));
     }
 
     [Test]
@@ -147,7 +147,7 @@ public class AttendanceTests
         // 실행과 확인: 체크는 일곱이고 받을 수 없으며 오늘 받을 칸이 없어야 한다.
         Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(7));
         Assert.That(attendance.CanClaim(Today), Is.False);
-        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(0));
+        Assert.That(attendance.GetClaimableDay(Today), Is.Null);
     }
 
     [Test]
@@ -158,7 +158,7 @@ public class AttendanceTests
 
         // 실행과 확인: 체크는 비고 1일차가 오늘 받을 칸이어야 한다.
         Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(0));
-        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(1));
+        Assert.That(attendance.GetClaimableDay(Today), Is.EqualTo(1));
         Assert.That(attendance.CanClaim(Today), Is.True);
 
         // 실행: 새 바퀴의 1일차를 받는다.

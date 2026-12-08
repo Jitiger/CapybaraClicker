@@ -12,25 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41b77fc723306704eaf0aa50b0c69cc9, type: 3}
   m_Name: AttendanceRewardTable
   m_EditorClassIdentifier: Assembly-CSharp::AttendanceRewardTableSO
-  _specs:
-  - _day: 1
-    _currencyType: 0
+  _rewards:
+  - _type: 0
     _amount: 100
-  - _day: 2
-    _currencyType: 0
+  - _type: 0
     _amount: 100
-  - _day: 3
-    _currencyType: 1
+  - _type: 1
     _amount: 5
-  - _day: 4
-    _currencyType: 0
+  - _type: 0
     _amount: 100
-  - _day: 5
-    _currencyType: 0
+  - _type: 0
     _amount: 100
-  - _day: 6
-    _currencyType: 1
+  - _type: 1
     _amount: 5
-  - _day: 7
-    _currencyType: 1
+  - _type: 1
     _amount: 100

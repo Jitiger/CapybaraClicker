@@ -19,7 +19,7 @@ public class UI_AttendanceButton : MonoBehaviour
         // 상태가 바뀔 때마다 RedDot을 다시 맞추도록 구독한다.
         if (AttendanceManager.Instance != null)
         {
-            AttendanceManager.Instance.OnAttendanceChanged += Refresh;
+            AttendanceManager.Instance.OnAttendanceChanged += OnAttendanceChanged;
         }
 
         // 시작할 때 지금 값으로 한 번 맞춘다.
@@ -31,7 +31,7 @@ public class UI_AttendanceButton : MonoBehaviour
         // 사라질 때 구독을 푼다. 매니저가 먼저 사라졌을 수 있으니 확인한다.
         if (AttendanceManager.Instance != null)
         {
-            AttendanceManager.Instance.OnAttendanceChanged -= Refresh;
+            AttendanceManager.Instance.OnAttendanceChanged -= OnAttendanceChanged;
         }
     }
 
@@ -44,12 +44,18 @@ public class UI_AttendanceButton : MonoBehaviour
         }
     }
 
+    private void OnAttendanceChanged(IReadOnlyAttendance attendance)
+    {
+        // 바뀐 상태를 매니저가 다시 계산해 주므로 다시 그리기만 한다.
+        Refresh();
+    }
+
     private void Refresh()
     {
         // 오늘 받을 수 있을 때만 RedDot을 켠다.
         if (_redDot != null)
         {
-            _redDot.SetActive(AttendanceManager.Instance != null && AttendanceManager.Instance.CanClaimToday);
+            _redDot.SetActive(AttendanceManager.Instance != null && AttendanceManager.Instance.CanClaim);
         }
     }
 }

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -24,15 +26,14 @@ public class AttendanceRewardTableTests
     [Test]
     public void 일곱_칸이_모두_바른_표는_검사를_통과한다()
     {
-        // 준비: 1~7일차가 한 번씩 있고 값이 모두 바른 표를 만든다.
+        // 준비: 칸이 일곱이고 값이 모두 바른 표를 만든다.
         AttendanceRewardTableSO table = CreateTable(7);
 
         // 실행: 검사한다.
-        bool result = AttendanceRewardTableSO.TryValidate(table, out string message);
+        IReadOnlyList<string> problems = AttendanceRewardTableSO.Validate(table);
 
-        // 확인: 통과하고 알릴 말이 없어야 한다.
-        Assert.That(result, Is.True, message);
-        Assert.That(message, Is.Empty);
+        // 확인: 틀린 점이 하나도 없어야 한다.
+        Assert.That(problems, Is.Empty);
     }
 
     [Test]
@@ -43,9 +44,8 @@ public class AttendanceRewardTableTests
         AttendanceRewardTableSO eight = CreateTable(8);
 
         // 실행과 확인: 둘 다 항목 수 때문에 걸려야 한다.
-        Assert.That(AttendanceRewardTableSO.TryValidate(six, out string sixMessage), Is.False);
-        Assert.That(sixMessage, Does.Contain("항목 수"));
-        Assert.That(AttendanceRewardTableSO.TryValidate(eight, out _), Is.False);
+        Assert.That(AttendanceRewardTableSO.Validate(six), Has.Some.Contains("항목 수"));
+        Assert.That(AttendanceRewardTableSO.Validate(eight), Has.Some.Contains("항목 수"));
     }
 
     [Test]
@@ -55,8 +55,7 @@ public class AttendanceRewardTableTests
         AttendanceRewardTableSO table = CreateTable(7, brokenDay: 3, amount: 0, currencyType: CurrencyType.Gem);
 
         // 실행과 확인: 수량 때문에 걸려야 한다.
-        Assert.That(AttendanceRewardTableSO.TryValidate(table, out string message), Is.False);
-        Assert.That(message, Does.Contain("수량"));
+        Assert.That(AttendanceRewardTableSO.Validate(table), Has.Some.Contains("수량"));
     }
 
     [Test]
@@ -66,16 +65,25 @@ public class AttendanceRewardTableTests
         AttendanceRewardTableSO table = CreateTable(7, brokenDay: 2, amount: 100, currencyType: CurrencyType.Count);
 
         // 실행과 확인: 종류 때문에 걸려야 한다.
-        Assert.That(AttendanceRewardTableSO.TryValidate(table, out string message), Is.False);
-        Assert.That(message, Does.Contain("종류"));
+        Assert.That(AttendanceRewardTableSO.Validate(table), Has.Some.Contains("종류"));
     }
 
     [Test]
     public void 표가_연결되지_않으면_검사에_걸린다()
     {
         // 실행과 확인: 연결되지 않은 표는 검사에서 걸려야 한다.
-        Assert.That(AttendanceRewardTableSO.TryValidate(null, out string message), Is.False);
-        Assert.That(message, Does.Contain("연결"));
+        Assert.That(AttendanceRewardTableSO.Validate(null), Has.Some.Contains("연결"));
+    }
+
+    [Test]
+    public void 표에_없는_칸을_물으면_예외가_난다()
+    {
+        // 준비: 칸이 일곱인 바른 표를 만든다.
+        AttendanceRewardTableSO table = CreateTable(7);
+
+        // 실행과 확인: 1~7 밖의 칸은 물어볼 수 없다.
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.GetReward(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.GetReward(8));
     }
 
     private static AttendanceRewardTableSO CreateTable(
@@ -85,21 +93,21 @@ public class AttendanceRewardTableTests
         CurrencyType currencyType = CurrencyType.Gold)
     {
         // 기획 값은 Inspector로만 넣으므로, 테스트에서는 같은 모양의 JSON으로 만든다.
-        string specs = string.Empty;
+        string rewards = string.Empty;
         for (int day = 1; day <= count; day++)
         {
             bool isBroken = day == brokenDay;
             int type = (int)(isBroken ? currencyType : CurrencyType.Gold);
             double value = isBroken ? amount : 100;
-            specs += $"{{\"_day\":{day},\"_currencyType\":{type},\"_amount\":{value}}}";
+            rewards += $"{{\"_type\":{type},\"_amount\":{value}}}";
             if (day < count)
             {
-                specs += ",";
+                rewards += ",";
             }
         }
 
         AttendanceRewardTableSO table = ScriptableObject.CreateInstance<AttendanceRewardTableSO>();
-        JsonUtility.FromJsonOverwrite($"{{\"_specs\":[{specs}]}}", table);
+        JsonUtility.FromJsonOverwrite($"{{\"_rewards\":[{rewards}]}}", table);
         return table;
     }
 }

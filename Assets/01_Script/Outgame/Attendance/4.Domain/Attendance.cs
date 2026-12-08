@@ -5,17 +5,17 @@ using System;
 public class Attendance : IReadOnlyAttendance
 {
     // 한 바퀴의 칸 수.
-    public const int TotalDays = 7;
+    public const int DayCount = 7;
 
     public int ClaimedCount { get; private set; }
     public DateTime? LastClaimDate { get; private set; }
 
-    public Attendance(int claimedCount, DateTime? lastClaimDate)
+    public Attendance(int claimedCount = 0, DateTime? lastClaimDate = null)
     {
         // 받은 칸 수는 0부터 한 바퀴까지만 있을 수 있다.
-        if (claimedCount < 0 || claimedCount > TotalDays)
+        if (claimedCount < 0 || claimedCount > DayCount)
         {
-            throw new ArgumentOutOfRangeException(nameof(claimedCount), claimedCount, $"받은 칸 수는 0~{TotalDays}이어야 합니다.");
+            throw new ArgumentOutOfRangeException(nameof(claimedCount), claimedCount, $"받은 칸 수는 0~{DayCount}이어야 합니다.");
         }
 
         // 0칸이면 받은 날이 없어야 하고, 1칸 이상이면 받은 날이 있어야 한다.
@@ -29,37 +29,28 @@ public class Attendance : IReadOnlyAttendance
         LastClaimDate = lastClaimDate?.Date;
     }
 
-    // 한 번도 받지 않은 처음 출석 상태.
-    public static Attendance Empty => new Attendance(0, null);
-
-    public bool IsClaimedToday(DateTime today)
-    {
-        // 마지막으로 받은 날이 오늘과 같은 날이면 오늘 이미 받은 것이다.
-        return LastClaimDate != null && LastClaimDate.Value == today.Date;
-    }
-
     public bool CanClaim(DateTime today)
     {
         // 오늘 받지 않았으면 받을 수 있다. 과거 날짜인지는 따지지 않는다(시계 조작은 막지 않는다).
-        return !IsClaimedToday(today);
+        return !IsClaimedOn(today);
     }
 
-    public int GetTodayDay(DateTime today)
+    public int? GetClaimableDay(DateTime today)
     {
         // 오늘 이미 받았으면 오늘 받을 칸이 없다.
         if (!CanClaim(today))
         {
-            return 0;
+            return null;
         }
 
         // 7칸을 다 받았으면 다음은 1일차로 돌아간다.
-        return ClaimedCount % TotalDays + 1;
+        return ClaimedCount % DayCount + 1;
     }
 
     public int GetCheckedCount(DateTime today)
     {
         // 한 바퀴를 다 받고 날이 바뀌었으면 새 바퀴라 체크를 비워 보인다. 비운 것은 저장하지 않는다.
-        if (ClaimedCount == TotalDays && !IsClaimedToday(today))
+        if (ClaimedCount == DayCount && !IsClaimedOn(today))
         {
             return 0;
         }
@@ -76,8 +67,14 @@ public class Attendance : IReadOnlyAttendance
         }
 
         // 다음 칸으로 올리고 받은 날을 오늘로 적는다.
-        ClaimedCount = ClaimedCount % TotalDays + 1;
+        ClaimedCount = ClaimedCount % DayCount + 1;
         LastClaimDate = today.Date;
         return true;
+    }
+
+    private bool IsClaimedOn(DateTime today)
+    {
+        // 마지막으로 받은 날이 그 날과 같으면 이미 받은 것이다.
+        return LastClaimDate != null && LastClaimDate.Value == today.Date;
     }
 }

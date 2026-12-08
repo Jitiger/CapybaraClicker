@@ -44,7 +44,7 @@ public class UI_AttendancePopup : MonoBehaviour
         // 상태가 바뀔 때마다 다시 그리도록 구독한다.
         if (AttendanceManager.Instance != null)
         {
-            AttendanceManager.Instance.OnAttendanceChanged += Refresh;
+            AttendanceManager.Instance.OnAttendanceChanged += OnAttendanceChanged;
         }
 
         // 칸의 보상 글은 데이터 에셋의 값으로 덮어쓴다. 프리팹에 박힌 임시 글은 믿지 않는다.
@@ -69,7 +69,7 @@ public class UI_AttendancePopup : MonoBehaviour
         // 사라질 때 구독을 푼다. 매니저가 먼저 사라졌을 수 있으니 확인한다.
         if (AttendanceManager.Instance != null)
         {
-            AttendanceManager.Instance.OnAttendanceChanged -= Refresh;
+            AttendanceManager.Instance.OnAttendanceChanged -= OnAttendanceChanged;
         }
     }
 
@@ -91,6 +91,12 @@ public class UI_AttendancePopup : MonoBehaviour
         _claimUseCase.Execute();
     }
 
+    private void OnAttendanceChanged(IReadOnlyAttendance attendance)
+    {
+        // 바뀐 상태를 매니저가 다시 계산해 주므로 다시 그리기만 한다.
+        Refresh();
+    }
+
     private void Refresh()
     {
         // 매니저가 없으면 그릴 값이 없다.
@@ -101,7 +107,7 @@ public class UI_AttendancePopup : MonoBehaviour
 
         // 체크로 보일 칸 수와 오늘 받을 칸을 매니저에게서 받는다. 화면은 날짜를 모른다(ADR-3).
         int checkedCount = AttendanceManager.Instance.CheckedCount;
-        int todayDay = AttendanceManager.Instance.TodayDay;
+        int? claimableDay = AttendanceManager.Instance.ClaimableDay;
 
         // 칸마다 받음·오늘 받을 칸·대기 가운데 하나로 맞춘다.
         if (_slots != null)
@@ -110,7 +116,7 @@ public class UI_AttendancePopup : MonoBehaviour
             {
                 if (slot != null)
                 {
-                    slot.SetState(slot.Day <= checkedCount, slot.Day == todayDay);
+                    slot.SetState(slot.Day <= checkedCount, slot.Day == claimableDay);
                 }
             }
         }

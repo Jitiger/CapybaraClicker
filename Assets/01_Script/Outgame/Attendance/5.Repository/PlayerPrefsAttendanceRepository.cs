@@ -29,7 +29,7 @@ public class PlayerPrefsAttendanceRepository : IAttendanceRepository
         bool hasDate = PlayerPrefs.HasKey(DateKey);
         if (!hasCount && !hasDate)
         {
-            return Attendance.Empty;
+            return new Attendance();
         }
 
         // 받은 칸 수를 읽는다. 키가 없으면 범위 밖 값이 되어 깨짐으로 걸린다.
@@ -54,14 +54,14 @@ public class PlayerPrefsAttendanceRepository : IAttendanceRepository
         // 칸 수가 범위 밖이거나, 날짜를 읽지 못했거나, "0칸 ⇔ 날짜 없음"을 어겼으면 깨진 것이다.
         bool isBroken = isDateBroken
             || claimedCount < 0
-            || claimedCount > Attendance.TotalDays
+            || claimedCount > Attendance.DayCount
             || (claimedCount == 0) != (lastClaimDate == null);
 
         // 깨졌으면 둘 다 기본값으로 돌려 어긋난 상태를 만들지 않고, 경고만 한 줄 남긴다.
         if (isBroken)
         {
             Debug.LogWarning($"출석 저장값이 깨져 처음 출석으로 되돌립니다. (칸 수: {claimedCount}, 날짜: \"{rawDate}\")");
-            return Attendance.Empty;
+            return new Attendance();
         }
 
         return new Attendance(claimedCount, lastClaimDate);
