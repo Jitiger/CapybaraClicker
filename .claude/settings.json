@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/domain-tests.sh",
+            "timeout": 600,
+            "statusMessage": "4.Domain 변경을 확인하고 EditMode 테스트를 돌리는 중..."
+          }
+        ]
+      }
+    ]
+  }
+}
