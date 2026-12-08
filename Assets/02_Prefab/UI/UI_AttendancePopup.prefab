@@ -1446,7 +1446,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7330528710102893533}
-  - component: {fileID: 1573864212255839739}
+  - component: {fileID: 7274020653380002431}
   m_Layer: 5
   m_Name: Slot7
   m_TagString: Untagged
@@ -1482,7 +1482,7 @@ RectTransform:
   m_AnchoredPosition: {x: 3.5, y: -412.5}
   m_SizeDelta: {x: 918, y: 435}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1573864212255839739
+--- !u!114 &7274020653380002431
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1496,9 +1496,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _day: 7
   _dayText: {fileID: 600894702136194796}
-  _amountText: {fileID: 4211521221772222666}
   _highlight: {fileID: 8337093536027162986}
   _check: {fileID: 2515634476213366687}
+  _effects:
+  - {fileID: 4835706894885321825}
+  - {fileID: 4465561348563431960}
+  - {fileID: 3813313379018947771}
+  - {fileID: 7128698708488688972}
 --- !u!1 &2480922812994164041
 GameObject:
   m_ObjectHideFlags: 0
@@ -2420,7 +2424,7 @@ GameObject:
   - component: {fileID: 8324287007006334436}
   - component: {fileID: 4675222962952748404}
   - component: {fileID: 6564951082870985388}
-  - component: {fileID: 2409594434341101830}
+  - component: {fileID: 1931649478165508206}
   m_Layer: 5
   m_Name: Slot4
   m_TagString: Untagged
@@ -2490,7 +2494,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2409594434341101830
+--- !u!114 &1931649478165508206
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2504,9 +2508,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _day: 4
   _dayText: {fileID: 5696685657750261717}
-  _amountText: {fileID: 5645574717779706162}
   _highlight: {fileID: 227786356711267829}
   _check: {fileID: 3545960024375413545}
+  _effects:
+  - {fileID: 5644967229465057577}
 --- !u!1 &3505399480894342143
 GameObject:
   m_ObjectHideFlags: 0
@@ -3067,7 +3072,7 @@ GameObject:
   - component: {fileID: 8931907678055906709}
   - component: {fileID: 5228950591066348805}
   - component: {fileID: 6010661055633519325}
-  - component: {fileID: 7302418373833857967}
+  - component: {fileID: 1725196885272096573}
   m_Layer: 5
   m_Name: Slot6
   m_TagString: Untagged
@@ -3137,7 +3142,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &7302418373833857967
+--- !u!114 &1725196885272096573
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3151,9 +3156,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _day: 6
   _dayText: {fileID: 5152114898840088484}
-  _amountText: {fileID: 5055378624899162435}
   _highlight: {fileID: 8036426712072092748}
   _check: {fileID: 4529991664441290956}
+  _effects:
+  - {fileID: 3573382806004733082}
 --- !u!1 &4228153180196696965
 GameObject:
   m_ObjectHideFlags: 0
@@ -4128,7 +4134,7 @@ GameObject:
   - component: {fileID: 412844332996102580}
   - component: {fileID: 3953812845598812452}
   - component: {fileID: 3252757181175449340}
-  - component: {fileID: 2400453797576484325}
+  - component: {fileID: 7878598178433800072}
   m_Layer: 5
   m_Name: Slot5
   m_TagString: Untagged
@@ -4198,7 +4204,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2400453797576484325
+--- !u!114 &7878598178433800072
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4212,9 +4218,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _day: 5
   _dayText: {fileID: 4121295287224589189}
-  _amountText: {fileID: 4064046890535654754}
   _highlight: {fileID: 2710947669530066531}
   _check: {fileID: 491571072753483435}
+  _effects:
+  - {fileID: 8200590151696863296}
 --- !u!1 &5150048018684807441
 GameObject:
   m_ObjectHideFlags: 0
@@ -4226,7 +4233,7 @@ GameObject:
   - component: {fileID: 323159221560004489}
   - component: {fileID: 3970032988119822105}
   - component: {fileID: 3234355626950623425}
-  - component: {fileID: 2100205183391285285}
+  - component: {fileID: 6538357050015879495}
   m_Layer: 5
   m_Name: Slot3
   m_TagString: Untagged
@@ -4296,7 +4303,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2100205183391285285
+--- !u!114 &6538357050015879495
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4310,9 +4317,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _day: 3
   _dayText: {fileID: 4104864038209363384}
-  _amountText: {fileID: 4152535731175510879}
   _highlight: {fileID: 5577494708770463356}
   _check: {fileID: 6962033446622048323}
+  _effects:
+  - {fileID: 3048510184261023531}
 --- !u!1 &5243079511635986155
 GameObject:
   m_ObjectHideFlags: 0
@@ -5509,7 +5517,7 @@ GameObject:
   - component: {fileID: 2071514354529347909}
   - component: {fileID: 3448362287668595157}
   - component: {fileID: 3756518324491281933}
-  - component: {fileID: 2671887296356793061}
+  - component: {fileID: 8732738890283921648}
   m_Layer: 5
   m_Name: Slot2
   m_TagString: Untagged
@@ -5579,7 +5587,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2671887296356793061
+--- !u!114 &8732738890283921648
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5593,9 +5601,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _day: 2
   _dayText: {fileID: 2320480623612885876}
-  _amountText: {fileID: 2405957881308689811}
   _highlight: {fileID: 4766812194821520756}
   _check: {fileID: 1249242409777110732}
+  _effects:
+  - {fileID: 8334346017742702998}
 --- !u!1 &6922429960797393624
 GameObject:
   m_ObjectHideFlags: 0
@@ -6528,8 +6537,7 @@ GameObject:
   - component: {fileID: 6555435311205323716}
   - component: {fileID: 544974609598419198}
   - component: {fileID: 3925491406528244890}
-  - component: {fileID: -4846189309619806399}
-  - component: {fileID: 1420321903521121802}
+  - component: {fileID: 539755116372164264}
   m_Layer: 5
   m_Name: UI_AttendancePopup
   m_TagString: Untagged
@@ -6546,7 +6554,7 @@ RectTransform:
   m_GameObject: {fileID: 8160099125596828435}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8084117600415164543}
@@ -6567,7 +6575,7 @@ Canvas:
   m_GameObject: {fileID: 8160099125596828435}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_Camera: {fileID: 0}
   m_PlaneDistance: 100
   m_PixelPerfect: 0
@@ -6579,7 +6587,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 10
+  m_SortingOrder: 0
   m_TargetDisplay: 0
 --- !u!114 &6555435311205323716
 MonoBehaviour:
@@ -6636,30 +6644,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-4846189309619806399
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8160099125596828435}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
-  m_UiScaleMode: 1
-  m_ReferencePixelsPerUnit: 100
-  m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 1080, y: 2400}
-  m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0.5
-  m_PhysicalUnit: 3
-  m_FallbackScreenDPI: 96
-  m_DefaultSpriteDPI: 96
-  m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
---- !u!114 &1420321903521121802
+--- !u!114 &539755116372164264
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6671,19 +6656,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6059c8a29bca9e047b4835cb8fbe59f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendancePopup
-  _canvas: {fileID: 274327551305716789}
-  _raycaster: {fileID: 6555435311205323716}
   _slots:
-  - {fileID: 2371376428973226276}
-  - {fileID: 2671887296356793061}
-  - {fileID: 2100205183391285285}
-  - {fileID: 2409594434341101830}
-  - {fileID: 2400453797576484325}
-  - {fileID: 7302418373833857967}
-  - {fileID: 1573864212255839739}
+  - {fileID: 2097842908083619639}
+  - {fileID: 8732738890283921648}
+  - {fileID: 6538357050015879495}
+  - {fileID: 1931649478165508206}
+  - {fileID: 7878598178433800072}
+  - {fileID: 1725196885272096573}
+  - {fileID: 7274020653380002431}
   _claimButton: {fileID: 1803354095880356334}
   _closeButton: {fileID: 7265999942549944037}
   _messageText: {fileID: 5418394000826805190}
+  _effects:
+  - {fileID: 3262171836866175546}
 --- !u!1 &8200590151696863296
 GameObject:
   m_ObjectHideFlags: 0
@@ -7094,7 +7079,7 @@ GameObject:
   - component: {fileID: 4116947692051740616}
   - component: {fileID: 740317068113778520}
   - component: {fileID: 1278174342618806400}
-  - component: {fileID: 2371376428973226276}
+  - component: {fileID: 2097842908083619639}
   m_Layer: 5
   m_Name: Slot1
   m_TagString: Untagged
@@ -7164,7 +7149,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2371376428973226276
+--- !u!114 &2097842908083619639
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7178,6 +7163,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UI_AttendanceSlot
   _day: 1
   _dayText: {fileID: 407902994095203833}
-  _amountText: {fileID: 359870961559218974}
   _highlight: {fileID: 2345904187171976887}
   _check: {fileID: 3302908021246154972}
+  _effects:
+  - {fileID: 5704106845375050844}

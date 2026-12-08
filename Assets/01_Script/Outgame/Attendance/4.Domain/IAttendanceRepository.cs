@@ -1,9 +1,9 @@
-// 출석 기록을 읽고 적는 저장 약속. 어디에 어떻게 저장하는지는 구현이 정한다.
+// 출석 상태를 저장하고 불러오는 약속. 서버 저장으로 옮길 때는 이 구현만 바꾼다.
 public interface IAttendanceRepository
 {
-    // 저장된 기록을 읽는다. 저장된 값이 없거나 읽을 수 없으면 빈 기록을 돌려준다.
-    AttendanceRecord Load();
+    // 저장된 출석을 불러온다. 값이 없거나 깨졌으면 처음 출석 상태를 돌려준다.
+    Attendance Load();
 
-    // 기록 한 줄을 적는다.
-    void Save(AttendanceRecord record);
+    // 받은 칸 수와 마지막 수령 날짜를 함께 저장한다.
+    void Save(IReadOnlyAttendance attendance);
 }

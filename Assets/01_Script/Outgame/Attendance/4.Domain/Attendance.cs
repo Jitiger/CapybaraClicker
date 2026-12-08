@@ -1,121 +1,83 @@
 using System;
 
-// 7칸 출석의 지금 상태를 들고, 접속과 수령으로 상태를 바꾸는 엔티티.
-// 출석은 「접속한 날짜」로 센다. 어제 접속했으면 연속이 이어져 다음 칸이 열리고,
-// 하루라도 건너뛰면 1일차로 돌아간다. 받지 못한 보상은 연속이 이어지는 동안 쌓인다.
+// 출석의 규칙을 가진 엔티티. 받은 칸 수와 마지막 수령 날짜만 들고,
+// 판정에 필요한 오늘 날짜는 규칙 메서드의 인자로 받는다(ADR-4).
 public class Attendance : IReadOnlyAttendance
 {
+    // 한 바퀴의 칸 수.
     public const int TotalDays = 7;
 
-    // 마지막으로 출석한 날짜. 한 번도 출석하지 않았으면 null이다.
-    public DateTime? LastVisitDate { get; private set; }
+    public int ClaimedCount { get; private set; }
+    public DateTime? LastClaimDate { get; private set; }
 
-    public int CurrentDay { get; private set; }
-
-    public int ClaimedDay { get; private set; }
-
-    // 받은 일차가 열린 일차보다 적으면 받을 것이 남아 있다.
-    public bool HasUnclaimed => ClaimedDay < CurrentDay;
-
-    public Attendance(AttendanceRecord record)
+    public Attendance(int claimedCount, DateTime? lastClaimDate)
     {
-        // 기록은 만들어질 때 이미 규칙을 검사했으므로 그대로 받는다.
-        LastVisitDate = record.LastVisitDate;
-        CurrentDay = record.CurrentDay;
-        ClaimedDay = record.ClaimedDay;
-    }
-
-    public bool IsClaimed(int day)
-    {
-        // 받은 일차까지는 모두 받은 칸이다.
-        return day >= 1 && day <= ClaimedDay;
-    }
-
-    public bool IsReady(int day)
-    {
-        // 열렸지만 아직 받지 않은 칸이다.
-        return day > ClaimedDay && day <= CurrentDay;
-    }
-
-    // 오늘 접속을 기록한다. 상태가 바뀌었으면 true를 돌려준다.
-    public bool Visit(DateTime now)
-    {
-        // 시각은 버리고 날짜만 쓴다.
-        DateTime today = now.Date;
-
-        // 처음 접속이면 1일차부터 시작한다.
-        if (LastVisitDate == null)
+        // 받은 칸 수는 0부터 한 바퀴까지만 있을 수 있다.
+        if (claimedCount < 0 || claimedCount > TotalDays)
         {
-            LastVisitDate = today;
-            CurrentDay = 1;
-            ClaimedDay = 0;
-            return true;
+            throw new ArgumentOutOfRangeException(nameof(claimedCount), claimedCount, $"받은 칸 수는 0~{TotalDays}이어야 합니다.");
         }
 
-        // 오늘 이미 출석했으면 아무것도 바뀌지 않는다.
-        if (LastVisitDate.Value == today)
+        // 0칸이면 받은 날이 없어야 하고, 1칸 이상이면 받은 날이 있어야 한다.
+        if ((claimedCount == 0) != (lastClaimDate == null))
+        {
+            throw new ArgumentException("받은 칸 수가 0인 것과 마지막 수령 날짜가 없는 것은 함께 가야 합니다.", nameof(lastClaimDate));
+        }
+
+        // 날짜는 시각을 버리고 날짜만 든다.
+        ClaimedCount = claimedCount;
+        LastClaimDate = lastClaimDate?.Date;
+    }
+
+    // 한 번도 받지 않은 처음 출석 상태.
+    public static Attendance Empty => new Attendance(0, null);
+
+    public bool IsClaimedToday(DateTime today)
+    {
+        // 마지막으로 받은 날이 오늘과 같은 날이면 오늘 이미 받은 것이다.
+        return LastClaimDate != null && LastClaimDate.Value == today.Date;
+    }
+
+    public bool CanClaim(DateTime today)
+    {
+        // 오늘 받지 않았으면 받을 수 있다. 과거 날짜인지는 따지지 않는다(시계 조작은 막지 않는다).
+        return !IsClaimedToday(today);
+    }
+
+    public int GetTodayDay(DateTime today)
+    {
+        // 오늘 이미 받았으면 오늘 받을 칸이 없다.
+        if (!CanClaim(today))
+        {
+            return 0;
+        }
+
+        // 7칸을 다 받았으면 다음은 1일차로 돌아간다.
+        return ClaimedCount % TotalDays + 1;
+    }
+
+    public int GetCheckedCount(DateTime today)
+    {
+        // 한 바퀴를 다 받고 날이 바뀌었으면 새 바퀴라 체크를 비워 보인다. 비운 것은 저장하지 않는다.
+        if (ClaimedCount == TotalDays && !IsClaimedToday(today))
+        {
+            return 0;
+        }
+
+        return ClaimedCount;
+    }
+
+    public bool TryClaim(DateTime today)
+    {
+        // 오늘 이미 받았으면 두 번째 수령은 막는다.
+        if (!CanClaim(today))
         {
             return false;
         }
 
-        // 기기 시간을 과거로 돌렸으면 출석으로 세지 않는다. 날짜를 되돌려 보상을 다시 받는 일을 막는다.
-        if (today < LastVisitDate.Value)
-        {
-            return false;
-        }
-
-        // 어제 출석했으면 연속이 이어지고, 하루라도 건너뛰었으면 1일차로 돌아간다.
-        if (today == LastVisitDate.Value.AddDays(1))
-        {
-            Advance();
-        }
-        else
-        {
-            CurrentDay = 1;
-            ClaimedDay = 0;
-        }
-
-        LastVisitDate = today;
+        // 다음 칸으로 올리고 받은 날을 오늘로 적는다.
+        ClaimedCount = ClaimedCount % TotalDays + 1;
+        LastClaimDate = today.Date;
         return true;
-    }
-
-    // 열려 있는 칸 중 아직 받지 않은 것을 모두 받은 것으로 적는다. 받을 것이 없으면 false를 돌려준다.
-    public bool TryClaimAll()
-    {
-        // 받을 칸이 없으면 아무것도 바꾸지 않는다.
-        if (!HasUnclaimed)
-        {
-            return false;
-        }
-
-        // 열린 일차까지 모두 받은 것으로 적는다.
-        ClaimedDay = CurrentDay;
-        return true;
-    }
-
-    // 지금 상태를 저장소가 적을 수 있는 기록 한 줄로 만든다.
-    public AttendanceRecord ToRecord()
-    {
-        return new AttendanceRecord(LastVisitDate, CurrentDay, ClaimedDay);
-    }
-
-    private void Advance()
-    {
-        // 마지막 일차까지 전부 받았으면 다음 주기를 1일차부터 다시 시작한다.
-        if (CurrentDay >= TotalDays && ClaimedDay >= TotalDays)
-        {
-            CurrentDay = 1;
-            ClaimedDay = 0;
-            return;
-        }
-
-        // 마지막 일차인데 받지 않은 칸이 남았으면 그 자리에서 기다린다. 쌓인 보상이 사라지지 않게 한다.
-        if (CurrentDay >= TotalDays)
-        {
-            return;
-        }
-
-        // 다음 칸을 연다.
-        CurrentDay++;
     }
 }

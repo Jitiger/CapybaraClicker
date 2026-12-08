@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// HUD의 출석 버튼을 눌러 팝업을 열고, 받지 않은 보상이 있으면 빨간 점을 켜는 UI 클래스.
+// HUD의 출석 버튼을 그리는 UI 클래스. 창을 열고, 받을 보상이 있으면 RedDot을 켠다.
 public class UI_AttendanceButton : MonoBehaviour
 {
     [SerializeField] private Button _button;
@@ -10,58 +10,46 @@ public class UI_AttendanceButton : MonoBehaviour
 
     private void Start()
     {
-        // 버튼 클릭을 구독한다.
+        // 버튼을 누르면 출석 창을 연다.
         if (_button != null)
         {
             _button.onClick.AddListener(OnButtonClicked);
         }
 
-        // 출석 상태가 바뀔 때 빨간 점을 다시 맞추도록 구독한다.
-        AttendanceManager.Instance.OnAttendanceChanged += OnAttendanceChanged;
+        // 상태가 바뀔 때마다 RedDot을 다시 맞추도록 구독한다.
+        if (AttendanceManager.Instance != null)
+        {
+            AttendanceManager.Instance.OnAttendanceChanged += Refresh;
+        }
 
-        // 지금 상태로 한 번 맞춘다.
+        // 시작할 때 지금 값으로 한 번 맞춘다.
         Refresh();
     }
 
     private void OnDestroy()
     {
-        // 버튼 클릭 구독을 해제한다.
-        if (_button != null)
+        // 사라질 때 구독을 푼다. 매니저가 먼저 사라졌을 수 있으니 확인한다.
+        if (AttendanceManager.Instance != null)
         {
-            _button.onClick.RemoveListener(OnButtonClicked);
+            AttendanceManager.Instance.OnAttendanceChanged -= Refresh;
         }
-
-        // 인스턴스가 이미 사라졌으면 해제할 것이 없다.
-        if (AttendanceManager.Instance == null)
-        {
-            return;
-        }
-
-        // 출석 상태 변경 구독을 해제한다.
-        AttendanceManager.Instance.OnAttendanceChanged -= OnAttendanceChanged;
     }
 
     private void OnButtonClicked()
     {
-        // 팝업을 연다.
+        // 창을 연다.
         if (_popup != null)
         {
             _popup.Open();
         }
     }
 
-    private void OnAttendanceChanged(IReadOnlyAttendance state)
-    {
-        // 상태가 바뀌었으니 빨간 점을 다시 맞춘다.
-        Refresh();
-    }
-
     private void Refresh()
     {
-        // 받지 않은 보상이 있을 때만 빨간 점을 켠다.
+        // 오늘 받을 수 있을 때만 RedDot을 켠다.
         if (_redDot != null)
         {
-            _redDot.SetActive(AttendanceManager.Instance.State.HasUnclaimed);
+            _redDot.SetActive(AttendanceManager.Instance != null && AttendanceManager.Instance.CanClaimToday);
         }
     }
 }

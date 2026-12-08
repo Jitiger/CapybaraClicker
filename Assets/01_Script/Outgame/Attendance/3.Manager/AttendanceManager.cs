@@ -1,129 +1,98 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 출석 상태를 들고, 접속을 기록하고 보상을 받은 것으로 적는 싱글톤 클래스.
+// 출석 상태를 들고 저장하며, 오늘 날짜로 계산한 값을 화면에 내어 주는 싱글톤 클래스.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
     [SerializeField] private AttendanceRewardTableSO _rewardTable;
 
     private const string LoginSceneName = "LoginScene";
 
-    // 일차를 그대로 번호로 쓰려고 0번은 비워 둔다.
-    private readonly Currency[] _rewards = new Currency[Attendance.TotalDays + 1];
-
     private IAttendanceRepository _repository;
-
+    private IDateProvider _dateProvider;
     private Attendance _attendance;
 
-    // 출석 상태가 바뀔 때마다 바뀐 뒤의 상태를 담아 호출되는 이벤트.
-    public event Action<IReadOnlyAttendance> OnAttendanceChanged;
+    // 앱 복귀 때 달라졌는지 견주려고 들고 있는 직전의 "오늘 받을 수 있는가".
+    private bool _lastCanClaim;
 
-    // 지금 출석 상태를 읽기 전용으로 내보낸다.
-    public IReadOnlyAttendance State => _attendance;
+    // 출석 상태가 바뀔 때마다 호출되는 이벤트. RedDot과 출석 창이 함께 갱신된다.
+    public event Action OnAttendanceChanged;
 
     protected override void OnAwake()
     {
-        // 테이블의 줄마다 일차별 보상을 담는다.
-        CreateRewards();
+        // 보상 표가 규칙을 어겼으면 시작할 수 없다(ADR-2).
+        if (!AttendanceRewardTableSO.TryValidate(_rewardTable, out string message))
+        {
+            throw new InvalidOperationException(message);
+        }
 
-        // 로그인하지 않았으면 경고를 남기고 로그인 씬을 연다. 씬이 바뀌기 전까지는 빈 기록으로 둔다.
+        // 오늘 날짜는 기기 시계에서 읽는다(ADR-1).
+        _dateProvider = new DeviceDateProvider();
+
+        // 로그인하지 않았으면 경고를 남기고 로그인 씬을 연다. 씬이 바뀌기 전까지는 처음 출석으로 들고 있는다.
         if (AccountManager.Instance == null || !AccountManager.Instance.IsLoggedIn)
         {
             Debug.LogWarning("로그인한 계정이 없어 LoginScene을 엽니다. (AttendanceManager)");
-            _attendance = new Attendance(AttendanceRecord.Empty);
+            _attendance = Attendance.Empty;
+            _lastCanClaim = _attendance.CanClaim(_dateProvider.Today);
             SceneManager.LoadScene(LoginSceneName);
             return;
         }
 
-        // 로그인한 계정의 저장소를 만들고 저장된 기록을 불러온다.
+        // 로그인한 계정의 저장소를 만들어 저장된 출석을 불러온다.
         _repository = new PlayerPrefsAttendanceRepository(AccountManager.Instance.Email);
-        _attendance = new Attendance(_repository.Load());
-
-        // 오늘 접속을 기록한다. 날짜가 바뀌었으면 다음 칸이 열리거나 1일차로 돌아간다.
-        if (_attendance.Visit(DateTime.Now))
-        {
-            SaveAndNotify();
-        }
+        _attendance = _repository.Load();
+        _lastCanClaim = _attendance.CanClaim(_dateProvider.Today);
     }
+
+    // 오늘 보상을 받을 수 있는가.
+    public bool CanClaimToday => _attendance != null && _attendance.CanClaim(_dateProvider.Today);
+
+    // 오늘 받을 칸(1~7). 이미 받았으면 0이다.
+    public int TodayDay => _attendance != null ? _attendance.GetTodayDay(_dateProvider.Today) : 0;
+
+    // 체크로 보일 칸 수(0~7).
+    public int CheckedCount => _attendance != null ? _attendance.GetCheckedCount(_dateProvider.Today) : 0;
 
     public Currency GetReward(int day)
     {
-        // 없는 일차를 물으면 무엇이 잘못됐는지 알린다.
-        if (day < 1 || day > Attendance.TotalDays)
-        {
-            throw new ArgumentOutOfRangeException(nameof(day), day, $"일차는 1~{Attendance.TotalDays}이어야 합니다.");
-        }
-
-        return _rewards[day];
+        // 이 일차의 보상을 표에서 읽어 준다.
+        return _rewardTable.GetReward(day);
     }
 
-    public bool TryClaimAll()
+    public bool TryClaim()
     {
-        // 받을 칸이 없으면 아무것도 바꾸지 않는다.
-        if (!_attendance.TryClaimAll())
+        // 한 번의 수령에서 날짜는 한 번만 읽는다(ADR-4).
+        DateTime today = _dateProvider.Today;
+        if (_attendance == null || !_attendance.TryClaim(today))
         {
             return false;
         }
 
-        // 바뀐 기록을 저장하고 구독자에게 알린다.
-        SaveAndNotify();
+        // 받은 것으로 적고 저장한 뒤 한 번만 알린다. 저장소가 없으면(로그인 전) 저장하지 않는다.
+        _repository?.Save(_attendance);
+        _lastCanClaim = _attendance.CanClaim(today);
+        OnAttendanceChanged?.Invoke();
         return true;
     }
 
-    private void CreateRewards()
+    private void OnApplicationFocus(bool hasFocus)
     {
-        // 테이블이 연결되지 않았으면 시작할 수 없다.
-        if (_rewardTable == null)
+        // 앱으로 돌아왔을 때만 다시 판정한다(ADR-5).
+        if (!hasFocus || _attendance == null)
         {
-            throw new InvalidOperationException("AttendanceRewardTableSO가 연결되지 않았습니다.");
+            return;
         }
 
-        // 줄마다 일차 자리에 보상을 담는다. 범위를 벗어나거나 겹친 일차는 모아 둔다.
-        List<int> invalid = new List<int>();
-        List<int> duplicated = new List<int>();
-        bool[] filled = new bool[Attendance.TotalDays + 1];
-        foreach (AttendanceRewardSpec spec in _rewardTable.Specs)
+        // 받을 수 있는 상태가 달라졌을 때만 한 번 알린다. 같은 날이면 아무것도 하지 않는다.
+        bool canClaim = _attendance.CanClaim(_dateProvider.Today);
+        if (canClaim == _lastCanClaim)
         {
-            if (spec.Day < 1 || spec.Day > Attendance.TotalDays)
-            {
-                invalid.Add(spec.Day);
-                continue;
-            }
-
-            if (filled[spec.Day])
-            {
-                duplicated.Add(spec.Day);
-                continue;
-            }
-
-            _rewards[spec.Day] = spec.Reward;
-            filled[spec.Day] = true;
+            return;
         }
 
-        // 빠진 일차를 모은다.
-        List<int> missing = new List<int>();
-        for (int day = 1; day <= Attendance.TotalDays; day++)
-        {
-            if (!filled[day])
-            {
-                missing.Add(day);
-            }
-        }
-
-        // 1일차부터 마지막 일차까지 한 번씩 있지 않으면 무엇이 문제인지 알린다.
-        if (invalid.Count > 0 || duplicated.Count > 0 || missing.Count > 0)
-        {
-            throw new InvalidOperationException(
-                $"AttendanceRewardTable에는 1~{Attendance.TotalDays}일차가 한 번씩 있어야 합니다. 빠짐: [{string.Join(", ", missing)}], 겹침: [{string.Join(", ", duplicated)}], 범위 밖: [{string.Join(", ", invalid)}]");
-        }
-    }
-
-    private void SaveAndNotify()
-    {
-        // 바뀐 기록을 저장하고 구독자에게 알린다. 저장소가 없으면(로그인 전) 저장하지 않는다.
-        _repository?.Save(_attendance.ToRecord());
-        OnAttendanceChanged?.Invoke(_attendance);
+        _lastCanClaim = canClaim;
+        OnAttendanceChanged?.Invoke();
     }
 }

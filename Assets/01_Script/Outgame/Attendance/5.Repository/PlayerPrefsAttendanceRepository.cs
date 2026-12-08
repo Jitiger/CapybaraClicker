@@ -2,10 +2,10 @@ using System;
 using System.Globalization;
 using UnityEngine;
 
-// 출석 기록을 PlayerPrefs에 계정마다 저장하는 저장소.
+// 출석 상태를 계정(이메일)마다 PlayerPrefs에 저장하는 저장소.
 public class PlayerPrefsAttendanceRepository : IAttendanceRepository
 {
-    // 기기 언어와 상관없이 같은 글자로 적기 위한 날짜 모양.
+    // 날짜는 기기 언어와 상관없이 같은 글자로 적는다.
     private const string DateFormat = "yyyy-MM-dd";
 
     // 모든 키 앞에 붙이는 로그인한 계정의 이메일.
@@ -22,39 +22,72 @@ public class PlayerPrefsAttendanceRepository : IAttendanceRepository
         _email = email;
     }
 
-    public AttendanceRecord Load()
+    public Attendance Load()
     {
-        // 저장된 날짜 글자를 읽는다. 없으면 빈 글자다.
-        string raw = PlayerPrefs.GetString(GetKey("LastVisitDate"), string.Empty);
-
-        // 날짜로 읽지 못하면 한 번도 출석하지 않은 것으로 본다.
-        if (!DateTime.TryParseExact(raw, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime lastVisitDate))
+        // 두 키가 모두 없으면 한 번도 저장한 적이 없는 첫 실행이다. 깨진 것이 아니므로 경고하지 않는다.
+        bool hasCount = PlayerPrefs.HasKey(CountKey);
+        bool hasDate = PlayerPrefs.HasKey(DateKey);
+        if (!hasCount && !hasDate)
         {
-            return AttendanceRecord.Empty;
+            return Attendance.Empty;
         }
 
-        // 저장된 값이 망가졌어도 기록이 만들어지도록 규칙 안으로 맞춰 읽는다.
-        int currentDay = Mathf.Clamp(PlayerPrefs.GetInt(GetKey("CurrentDay"), 1), 1, Attendance.TotalDays);
-        int claimedDay = Mathf.Clamp(PlayerPrefs.GetInt(GetKey("ClaimedDay"), 0), 0, currentDay);
+        // 받은 칸 수를 읽는다. 키가 없으면 범위 밖 값이 되어 깨짐으로 걸린다.
+        int claimedCount = PlayerPrefs.GetInt(CountKey, -1);
 
-        return new AttendanceRecord(lastVisitDate, currentDay, claimedDay);
+        // 날짜를 읽는다. 빈 글자는 "받은 날 없음"이고, 읽지 못하는 글자는 깨진 것이다.
+        string rawDate = PlayerPrefs.GetString(DateKey, string.Empty);
+        DateTime? lastClaimDate = null;
+        bool isDateBroken = false;
+        if (!string.IsNullOrEmpty(rawDate))
+        {
+            if (DateTime.TryParseExact(rawDate, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed))
+            {
+                lastClaimDate = parsed.Date;
+            }
+            else
+            {
+                isDateBroken = true;
+            }
+        }
+
+        // 칸 수가 범위 밖이거나, 날짜를 읽지 못했거나, "0칸 ⇔ 날짜 없음"을 어겼으면 깨진 것이다.
+        bool isBroken = isDateBroken
+            || claimedCount < 0
+            || claimedCount > Attendance.TotalDays
+            || (claimedCount == 0) != (lastClaimDate == null);
+
+        // 깨졌으면 둘 다 기본값으로 돌려 어긋난 상태를 만들지 않고, 경고만 한 줄 남긴다.
+        if (isBroken)
+        {
+            Debug.LogWarning($"출석 저장값이 깨져 처음 출석으로 되돌립니다. (칸 수: {claimedCount}, 날짜: \"{rawDate}\")");
+            return Attendance.Empty;
+        }
+
+        return new Attendance(claimedCount, lastClaimDate);
     }
 
-    public void Save(AttendanceRecord record)
+    public void Save(IReadOnlyAttendance attendance)
     {
-        // 한 번도 출석하지 않은 기록이면 날짜 칸을 비운다.
-        string raw = record.LastVisitDate?.ToString(DateFormat, CultureInfo.InvariantCulture) ?? string.Empty;
+        // 저장할 출석이 없으면 적을 것도 없다.
+        if (attendance == null)
+        {
+            throw new ArgumentNullException(nameof(attendance));
+        }
 
-        // 세 칸을 함께 적고 디스크에 바로 기록한다.
-        PlayerPrefs.SetString(GetKey("LastVisitDate"), raw);
-        PlayerPrefs.SetInt(GetKey("CurrentDay"), record.CurrentDay);
-        PlayerPrefs.SetInt(GetKey("ClaimedDay"), record.ClaimedDay);
+        // 두 값을 함께 적는다. 받은 날이 없으면 빈 글자로 둔다.
+        PlayerPrefs.SetInt(CountKey, attendance.ClaimedCount);
+        PlayerPrefs.SetString(
+            DateKey,
+            attendance.LastClaimDate?.ToString(DateFormat, CultureInfo.InvariantCulture) ?? string.Empty);
+
+        // 수령은 자주 일어나지 않으므로 바로 디스크에 기록한다.
         PlayerPrefs.Save();
     }
 
-    private string GetKey(string name)
-    {
-        // 계정의 이메일 뒤에 칸마다 키를 따로 둔다. 예: capy@clicker.dev_Attendance_CurrentDay
-        return $"{_email}_Attendance_{name}";
-    }
+    // 계정의 이메일 뒤에 받은 칸 수를 둔다. 예: capy@clicker.dev_Attendance_ClaimedCount
+    private string CountKey => $"{_email}_Attendance_ClaimedCount";
+
+    // 계정의 이메일 뒤에 마지막 수령 날짜를 둔다. 예: capy@clicker.dev_Attendance_LastClaimDate
+    private string DateKey => $"{_email}_Attendance_LastClaimDate";
 }

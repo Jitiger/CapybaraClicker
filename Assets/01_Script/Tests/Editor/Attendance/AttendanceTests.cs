@@ -1,207 +1,186 @@
 using System;
 using NUnit.Framework;
 
-// 출석 엔티티가 정해 둔 연속 규칙을 지키는지 확인하는 테스트.
+// 출석 엔티티가 정해 둔 규칙을 지키는지 확인하는 테스트.
 public class AttendanceTests
 {
-    private static readonly DateTime Day1 = new DateTime(2026, 1, 1);
+    // 판정에 쓰는 기준 날짜. 규칙은 오늘 날짜를 인자로 받으므로 기기 시계를 쓰지 않는다.
+    private static readonly DateTime Today = new DateTime(2026, 3, 5);
 
     [Test]
-    public void 처음_접속하면_1일차가_열린다()
+    public void 처음_출석하면_받을_수_있고_오늘_받을_칸은_1이다()
     {
-        // 준비: 한 번도 출석하지 않은 기록으로 만든다.
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
+        // 준비: 한 번도 받지 않은 출석을 만든다.
+        Attendance attendance = Attendance.Empty;
 
-        // 실행: 오늘 접속을 기록한다.
-        bool changed = attendance.Visit(Day1);
-
-        // 확인: 1일차가 열리고 아직 받은 칸은 없어야 한다.
-        Assert.That(changed, Is.True);
-        Assert.That(attendance.CurrentDay, Is.EqualTo(1));
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(0));
-        Assert.That(attendance.HasUnclaimed, Is.True);
+        // 실행과 확인: 받을 수 있고, 오늘 받을 칸은 1이며, 체크로 보일 칸은 없어야 한다.
+        Assert.That(attendance.CanClaim(Today), Is.True);
+        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(1));
+        Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(0));
     }
 
     [Test]
-    public void 같은_날_다시_접속해도_칸이_열리지_않는다()
+    public void 오늘_이미_받았으면_받을_수_없고_받은_칸만_체크로_보인다()
     {
-        // 준비: 오늘 이미 출석한 상태를 만든다.
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
-        attendance.Visit(Day1);
+        // 준비: 세 칸을 오늘 받은 출석을 만든다.
+        Attendance attendance = new Attendance(3, Today);
 
-        // 실행: 같은 날 시각만 바꿔 다시 접속한다.
-        bool changed = attendance.Visit(Day1.AddHours(23));
-
-        // 확인: 상태가 바뀌지 않고 1일차 그대로여야 한다.
-        Assert.That(changed, Is.False);
-        Assert.That(attendance.CurrentDay, Is.EqualTo(1));
+        // 실행과 확인: 받을 수 없고, 오늘 받을 칸이 없으며, 체크는 세 칸이어야 한다.
+        Assert.That(attendance.CanClaim(Today), Is.False);
+        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(0));
+        Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(3));
     }
 
     [Test]
-    public void 어제_접속했으면_다음_칸이_열린다()
+    public void 어제_받았으면_그다음_칸을_받을_수_있다()
     {
-        // 준비: 1일차를 받고 하루를 보낸다.
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
-        attendance.Visit(Day1);
-        attendance.TryClaimAll();
+        // 준비: 세 칸을 어제 받은 출석을 만든다.
+        Attendance attendance = new Attendance(3, Today.AddDays(-1));
 
-        // 실행: 다음 날 접속한다.
-        attendance.Visit(Day1.AddDays(1));
-
-        // 확인: 2일차가 열리고 받은 칸은 1일차 그대로여야 한다.
-        Assert.That(attendance.CurrentDay, Is.EqualTo(2));
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(1));
+        // 실행과 확인: 받을 수 있고, 오늘 받을 칸은 4이며, 체크는 아직 세 칸이어야 한다.
+        Assert.That(attendance.CanClaim(Today), Is.True);
+        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(4));
+        Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(3));
     }
 
     [Test]
-    public void 하루를_건너뛰면_1일차로_돌아간다()
+    public void 마지막_수령일이_오늘이_아니면_과거든_미래든_받을_수_있다()
     {
-        // 준비: 사흘 연속 접속해 3일차까지 열고 모두 받는다.
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
-        attendance.Visit(Day1);
-        attendance.Visit(Day1.AddDays(1));
-        attendance.Visit(Day1.AddDays(2));
-        attendance.TryClaimAll();
+        // 준비: 마지막으로 받은 날이 과거인 출석과 미래인 출석을 만든다.
+        Attendance past = new Attendance(2, Today.AddDays(-10));
+        Attendance future = new Attendance(2, Today.AddDays(10));
 
-        // 실행: 하루를 건너뛰고 이틀 뒤에 접속한다.
-        attendance.Visit(Day1.AddDays(4));
-
-        // 확인: 연속이 끊겨 1일차부터 다시 시작해야 한다.
-        Assert.That(attendance.CurrentDay, Is.EqualTo(1));
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(0));
+        // 실행과 확인: 둘 다 받을 수 있어야 한다. 시계 조작 방어는 넣지 않는다.
+        Assert.That(past.CanClaim(Today), Is.True);
+        Assert.That(future.CanClaim(Today), Is.True);
     }
 
     [Test]
-    public void 받지_않아도_접속만_하면_연속이_이어진다()
+    public void 처음_출석에서_수령하면_한_칸이_되고_오늘은_더_받을_수_없다()
     {
-        // 준비: 1일차를 받지 않은 채로 둔다.
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
-        attendance.Visit(Day1);
+        // 준비: 한 번도 받지 않은 출석을 만든다.
+        Attendance attendance = Attendance.Empty;
 
-        // 실행: 보상을 받지 않고 다음 날 접속한다.
-        attendance.Visit(Day1.AddDays(1));
+        // 실행: 오늘 날짜로 수령한다.
+        bool result = attendance.TryClaim(Today);
 
-        // 확인: 2일차가 열리고 1·2일차 두 칸이 받을 것으로 쌓여야 한다.
-        Assert.That(attendance.CurrentDay, Is.EqualTo(2));
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(0));
-        Assert.That(attendance.IsReady(1), Is.True);
-        Assert.That(attendance.IsReady(2), Is.True);
+        // 확인: 한 칸이 되고 받은 날이 오늘이며 더 받을 수 없어야 한다.
+        Assert.That(result, Is.True);
+        Assert.That(attendance.ClaimedCount, Is.EqualTo(1));
+        Assert.That(attendance.LastClaimDate, Is.EqualTo(Today));
+        Assert.That(attendance.CanClaim(Today), Is.False);
     }
 
     [Test]
-    public void 쌓인_보상은_한_번에_모두_받는다()
+    public void 같은_날_두_번째_수령은_거부되고_상태가_그대로다()
     {
-        // 준비: 사흘 연속 접속해 세 칸을 쌓는다.
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
-        attendance.Visit(Day1);
-        attendance.Visit(Day1.AddDays(1));
-        attendance.Visit(Day1.AddDays(2));
+        // 준비: 두 칸을 오늘 받은 출석을 만든다.
+        Attendance attendance = new Attendance(2, Today);
 
-        // 실행: 한 번에 모두 받는다.
-        bool claimed = attendance.TryClaimAll();
+        // 실행: 같은 날 한 번 더 받아 본다.
+        bool result = attendance.TryClaim(Today);
 
-        // 확인: 세 칸이 모두 받은 칸이 되고 더 받을 것이 없어야 한다.
-        Assert.That(claimed, Is.True);
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(3));
-        Assert.That(attendance.HasUnclaimed, Is.False);
-        Assert.That(attendance.IsClaimed(3), Is.True);
+        // 확인: 거부되고 두 값 모두 그대로여야 한다.
+        Assert.That(result, Is.False);
+        Assert.That(attendance.ClaimedCount, Is.EqualTo(2));
+        Assert.That(attendance.LastClaimDate, Is.EqualTo(Today));
     }
 
     [Test]
-    public void 받을_것이_없으면_수령이_실패한다()
+    public void 어제_한_칸을_받았으면_오늘_수령해_두_칸이_된다()
     {
-        // 준비: 1일차를 받아 받을 것이 없는 상태로 만든다.
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
-        attendance.Visit(Day1);
-        attendance.TryClaimAll();
+        // 준비: 한 칸을 어제 받은 출석을 만든다.
+        Attendance attendance = new Attendance(1, Today.AddDays(-1));
 
-        // 실행: 한 번 더 받아 본다.
-        bool claimed = attendance.TryClaimAll();
+        // 실행: 오늘 수령한다.
+        attendance.TryClaim(Today);
 
-        // 확인: 실패하고 받은 일차도 그대로여야 한다.
-        Assert.That(claimed, Is.False);
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(1));
+        // 확인: 두 칸이 되어야 한다.
+        Assert.That(attendance.ClaimedCount, Is.EqualTo(2));
     }
 
     [Test]
-    public void 마지막_일차까지_모두_받고_다음_날_접속하면_1일차부터_다시_시작한다()
+    public void 하루를_걸러도_진행이_유지되어_그다음_칸이_열린다()
     {
-        // 준비: 이레 연속 접속해 7일차를 열고 모두 받는다.
-        Attendance attendance = VisitDays(Attendance.TotalDays);
-        attendance.TryClaimAll();
+        // 준비: 두 칸을 사흘 전에 받은 출석을 만든다.
+        Attendance attendance = new Attendance(2, Today.AddDays(-3));
 
-        // 실행: 여드레째에 접속한다.
-        attendance.Visit(Day1.AddDays(Attendance.TotalDays));
-
-        // 확인: 새 주기가 1일차부터 시작해야 한다.
-        Assert.That(attendance.CurrentDay, Is.EqualTo(1));
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(0));
+        // 실행과 확인: 1일차로 돌아가지 않고 세 번째 칸이 열려야 한다.
+        Assert.That(attendance.CanClaim(Today), Is.True);
+        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(3));
     }
 
     [Test]
-    public void 마지막_일차에서_받지_않았으면_칸이_더_열리지_않고_기다린다()
+    public void 자정_직전에는_받을_수_없고_자정_직후에는_받을_수_있다()
     {
-        // 준비: 이레 연속 접속하되 한 번도 받지 않는다.
-        Attendance attendance = VisitDays(Attendance.TotalDays);
+        // 준비: 어느 날 0시에 받은 출석을 만든다.
+        Attendance attendance = new Attendance(1, Today);
 
-        // 실행: 여드레째에 접속한다.
-        attendance.Visit(Day1.AddDays(Attendance.TotalDays));
+        // 실행과 확인: 같은 날 23시 59분 59초에는 받을 수 없어야 한다.
+        Assert.That(attendance.CanClaim(Today.AddHours(23).AddMinutes(59).AddSeconds(59)), Is.False);
 
-        // 확인: 7일차에 머물러 쌓인 보상이 사라지지 않아야 한다.
-        Assert.That(attendance.CurrentDay, Is.EqualTo(Attendance.TotalDays));
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(0));
-        Assert.That(attendance.IsReady(Attendance.TotalDays), Is.True);
+        // 확인: 다음 날 0시에는 받을 수 있어야 한다.
+        Assert.That(attendance.CanClaim(Today.AddDays(1)), Is.True);
     }
 
     [Test]
-    public void 기기_시간을_과거로_돌리면_출석으로_세지_않는다()
+    public void 여섯_칸에서_수령하면_일곱_칸이_되고_체크도_일곱이다()
     {
-        // 준비: 이틀 연속 접속해 2일차를 열고 모두 받는다.
-        Attendance attendance = VisitDays(2);
-        attendance.TryClaimAll();
+        // 준비: 여섯 칸을 어제 받은 출석을 만든다.
+        Attendance attendance = new Attendance(6, Today.AddDays(-1));
 
-        // 실행: 기기 시간을 하루 전으로 돌리고 접속한다.
-        bool changed = attendance.Visit(Day1);
+        // 실행: 오늘 수령한다.
+        attendance.TryClaim(Today);
 
-        // 확인: 상태가 바뀌지 않아 같은 보상을 다시 받을 수 없어야 한다.
-        Assert.That(changed, Is.False);
-        Assert.That(attendance.CurrentDay, Is.EqualTo(2));
-        Assert.That(attendance.ClaimedDay, Is.EqualTo(2));
-        Assert.That(attendance.HasUnclaimed, Is.False);
+        // 확인: 한 바퀴를 채워 일곱 칸이 체크로 보이고 더 받을 수 없어야 한다.
+        Assert.That(attendance.ClaimedCount, Is.EqualTo(7));
+        Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(7));
+        Assert.That(attendance.CanClaim(Today), Is.False);
     }
 
     [Test]
-    public void 기록으로_만들면_저장하기_전과_같은_상태가_된다()
+    public void 일곱_칸을_오늘_받았으면_일곱_칸이_모두_체크로_보인다()
     {
-        // 준비: 사흘 연속 접속해 두 칸을 받은 상태를 만든다.
-        Attendance attendance = VisitDays(3);
-        attendance.TryClaimAll();
+        // 준비: 일곱 칸을 오늘 받은 출석을 만든다.
+        Attendance attendance = new Attendance(7, Today);
 
-        // 실행: 기록으로 바꿨다가 다시 엔티티로 만든다. 저장하고 불러오는 길과 같다.
-        Attendance restored = new Attendance(attendance.ToRecord());
-
-        // 확인: 세 칸이 모두 같아야 한다.
-        Assert.That(restored.CurrentDay, Is.EqualTo(attendance.CurrentDay));
-        Assert.That(restored.ClaimedDay, Is.EqualTo(attendance.ClaimedDay));
-        Assert.That(restored.LastVisitDate, Is.EqualTo(attendance.LastVisitDate));
+        // 실행과 확인: 체크는 일곱이고 받을 수 없으며 오늘 받을 칸이 없어야 한다.
+        Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(7));
+        Assert.That(attendance.CanClaim(Today), Is.False);
+        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(0));
     }
 
     [Test]
-    public void 열리지_않은_칸을_받은_기록은_만들_수_없다()
+    public void 일곱_칸을_어제_받았으면_체크가_비고_새_바퀴의_1일차가_열린다()
     {
-        // 준비·실행·확인: 2일차까지 열렸는데 3일차를 받았다는 기록은 규칙을 어긴다.
-        Assert.That(() => new AttendanceRecord(Day1, 2, 3), Throws.TypeOf<ArgumentOutOfRangeException>());
+        // 준비: 일곱 칸을 어제 받은 출석을 만든다.
+        Attendance attendance = new Attendance(7, Today.AddDays(-1));
+
+        // 실행과 확인: 체크는 비고 1일차가 오늘 받을 칸이어야 한다.
+        Assert.That(attendance.GetCheckedCount(Today), Is.EqualTo(0));
+        Assert.That(attendance.GetTodayDay(Today), Is.EqualTo(1));
+        Assert.That(attendance.CanClaim(Today), Is.True);
+
+        // 실행: 새 바퀴의 1일차를 받는다.
+        attendance.TryClaim(Today);
+
+        // 확인: 받은 칸 수가 1로 돌아가야 한다.
+        Assert.That(attendance.ClaimedCount, Is.EqualTo(1));
     }
 
-    // 1일차부터 하루씩 이어서 접속한 상태를 만든다.
-    private static Attendance VisitDays(int days)
+    [Test]
+    public void 받은_칸_수가_범위_밖이면_만들_수_없다()
     {
-        Attendance attendance = new Attendance(AttendanceRecord.Empty);
-        for (int i = 0; i < days; i++)
-        {
-            attendance.Visit(Day1.AddDays(i));
-        }
+        // 실행과 확인: 0~7 밖의 칸 수로는 만들 수 없어야 한다.
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Attendance(8, Today));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Attendance(-1, Today));
+    }
 
-        return attendance;
+    [Test]
+    public void 칸_수와_날짜가_어긋나면_만들_수_없다()
+    {
+        // 실행과 확인: 0칸인데 날짜가 있거나, 한 칸 이상인데 날짜가 없으면 만들 수 없어야 한다.
+        Assert.Throws<ArgumentException>(() => new Attendance(0, Today));
+        Assert.Throws<ArgumentException>(() => new Attendance(3, null));
     }
 }

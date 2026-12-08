@@ -33,4 +33,4 @@ MonoBehaviour:
     _amount: 5
   - _day: 7
     _currencyType: 1
-    _amount: 5
+    _amount: 100

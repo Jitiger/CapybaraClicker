@@ -2,30 +2,35 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 출석 팝업 전체를 그리고, 수령 버튼을 ClaimAttendanceUseCase와 잇는 UI 클래스.
+// 출석 창을 그리는 UI 클래스. 칸 일곱 개와 수령 버튼, 안내 문구를 지금 상태에 맞춘다.
 public class UI_AttendancePopup : MonoBehaviour
 {
-    [SerializeField] private Canvas _canvas;
-    [SerializeField] private GraphicRaycaster _raycaster;
     [SerializeField] private UI_AttendanceSlot[] _slots;
     [SerializeField] private Button _claimButton;
     [SerializeField] private Button _closeButton;
     [SerializeField] private TextMeshProUGUI _messageText;
+    [SerializeField] private GameObject[] _effects;
+
+    // 오늘 받을 수 있을 때 보여 주는 문구.
+    private const string ReadyMessage = "오늘 출석 보상을 받으세요.";
+
+    // 오늘 이미 받았을 때 보여 주는 문구.
+    private const string ClaimedMessage = "오늘 보상을 받았어요. 내일 또 오세요!";
 
     private readonly ClaimAttendanceUseCase _claimUseCase = new ClaimAttendanceUseCase();
 
-    // 팝업이 열려 있으면 true다.
-    public bool IsOpen => _canvas != null && _canvas.enabled;
+    // Start가 끝나기 전에는 갱신하지 않으려고 둔 표시.
+    private bool _isReady;
 
     private void Awake()
     {
-        // 씬이 시작하자마자 팝업이 보이지 않도록 먼저 닫아 둔다.
-        SetVisible(false);
+        // 이번에는 수령 연출을 넣지 않으므로 프리팹에 켜져 있던 것을 끈다(ADR-7).
+        HideEffects();
     }
 
     private void Start()
     {
-        // 두 버튼의 클릭을 구독한다.
+        // 버튼 누름을 코드에서 잇는다. 프리팹에는 연결이 비어 있다.
         if (_claimButton != null)
         {
             _claimButton.onClick.AddListener(OnClaimButtonClicked);
@@ -36,125 +41,136 @@ public class UI_AttendancePopup : MonoBehaviour
             _closeButton.onClick.AddListener(Close);
         }
 
-        // 출석 상태가 바뀔 때 다시 그리도록 구독한다.
-        AttendanceManager.Instance.OnAttendanceChanged += OnAttendanceChanged;
-
-        // 칸마다 기획 값의 보상을 한 번 적는다. 보상은 게임 도중에 바뀌지 않는다.
-        foreach (UI_AttendanceSlot slot in _slots)
+        // 상태가 바뀔 때마다 다시 그리도록 구독한다.
+        if (AttendanceManager.Instance != null)
         {
-            slot.SetReward(AttendanceManager.Instance.GetReward(slot.Day));
+            AttendanceManager.Instance.OnAttendanceChanged += Refresh;
         }
 
-        // 지금 상태로 한 번 그린다.
-        Refresh();
+        // 칸의 보상 글은 데이터 에셋의 값으로 덮어쓴다. 프리팹에 박힌 임시 글은 믿지 않는다.
+        SetRewardTexts();
 
-        // 받지 않은 보상이 있으면 들어오자마자 연다.
-        if (AttendanceManager.Instance.State.HasUnclaimed)
+        // 처음 열릴 때 지금 값으로 한 번 맞춘다.
+        _isReady = true;
+        Refresh();
+    }
+
+    private void OnEnable()
+    {
+        // 닫아 둔 사이 날짜가 바뀌었을 수 있으므로 열릴 때마다 지금 값으로 다시 맞춘다.
+        if (_isReady)
         {
-            Open();
+            Refresh();
         }
     }
 
     private void OnDestroy()
     {
-        // 버튼 클릭 구독을 해제한다.
-        if (_claimButton != null)
+        // 사라질 때 구독을 푼다. 매니저가 먼저 사라졌을 수 있으니 확인한다.
+        if (AttendanceManager.Instance != null)
         {
-            _claimButton.onClick.RemoveListener(OnClaimButtonClicked);
+            AttendanceManager.Instance.OnAttendanceChanged -= Refresh;
         }
+    }
 
-        if (_closeButton != null)
-        {
-            _closeButton.onClick.RemoveListener(Close);
-        }
+    public void Open()
+    {
+        // 창을 켠다. 켜지는 순간 OnEnable이 지금 값으로 다시 맞춘다.
+        gameObject.SetActive(true);
+    }
 
-        // 인스턴스가 이미 사라졌으면 해제할 것이 없다.
+    public void Close()
+    {
+        // 창을 끈다.
+        gameObject.SetActive(false);
+    }
+
+    private void OnClaimButtonClicked()
+    {
+        // 수령은 UseCase에 넘기기만 한다. 화면은 변경 이벤트로 갱신된다.
+        _claimUseCase.Execute();
+    }
+
+    private void Refresh()
+    {
+        // 매니저가 없으면 그릴 값이 없다.
         if (AttendanceManager.Instance == null)
         {
             return;
         }
 
-        // 출석 상태 변경 구독을 해제한다.
-        AttendanceManager.Instance.OnAttendanceChanged -= OnAttendanceChanged;
+        // 체크로 보일 칸 수와 오늘 받을 칸을 매니저에게서 받는다. 화면은 날짜를 모른다(ADR-3).
+        int checkedCount = AttendanceManager.Instance.CheckedCount;
+        int todayDay = AttendanceManager.Instance.TodayDay;
+
+        // 칸마다 받음·오늘 받을 칸·대기 가운데 하나로 맞춘다.
+        if (_slots != null)
+        {
+            foreach (UI_AttendanceSlot slot in _slots)
+            {
+                if (slot != null)
+                {
+                    slot.SetState(slot.Day <= checkedCount, slot.Day == todayDay);
+                }
+            }
+        }
+
+        // 받을 수 있을 때만 버튼을 누를 수 있다.
+        bool canClaim = _claimUseCase.CanExecute();
+        if (_claimButton != null)
+        {
+            _claimButton.interactable = canClaim;
+        }
+
+        // 문구도 같은 때에 함께 바꾼다.
+        if (_messageText != null)
+        {
+            _messageText.text = canClaim ? ReadyMessage : ClaimedMessage;
+        }
     }
 
-    public void Open()
+    private void SetRewardTexts()
     {
-        // 열기 전에 지금 상태로 맞춰 그린다.
-        Refresh();
-        SetVisible(true);
-    }
-
-    public void Close()
-    {
-        // 팝업만 숨긴다. 상태는 그대로 둔다.
-        SetVisible(false);
-    }
-
-    private void OnClaimButtonClicked()
-    {
-        // 수령은 유스케이스에 맡긴다. 성공하면 이벤트로 다시 그려진다.
-        int firstDay = AttendanceManager.Instance.State.ClaimedDay + 1;
-        int lastDay = AttendanceManager.Instance.State.CurrentDay;
-        if (!_claimUseCase.Execute())
+        // 칸마다 자기 일차의 보상을 적는다.
+        if (_slots == null || AttendanceManager.Instance == null)
         {
             return;
         }
 
-        // 몇 칸을 받았는지 안내 글에 보인다. 다시 그린 뒤라 마지막에 적는다.
-        SetMessage(firstDay == lastDay
-            ? $"{lastDay}일차 보상을 받았어요!"
-            : $"{firstDay}~{lastDay}일차 보상을 받았어요!");
-    }
-
-    private void OnAttendanceChanged(IReadOnlyAttendance state)
-    {
-        // 상태가 바뀌었으니 칸과 버튼을 다시 그린다.
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        // 지금 상태를 읽는다.
-        IReadOnlyAttendance state = AttendanceManager.Instance.State;
-
-        // 칸마다 받음·받을 수 있음·대기 중 하나로 모습을 맞춘다.
         foreach (UI_AttendanceSlot slot in _slots)
         {
-            slot.SetState(state.IsClaimed(slot.Day), state.IsReady(slot.Day));
-        }
-
-        // 받을 보상이 없으면 수령 버튼을 누르지 못하게 한다.
-        if (_claimButton != null)
-        {
-            _claimButton.interactable = state.HasUnclaimed;
-        }
-
-        // 받을 것이 남았는지에 따라 안내 글을 바꾼다.
-        SetMessage(state.HasUnclaimed ? "오늘 출석 보상을 받으세요." : "오늘 보상을 받았어요. 내일 또 만나요!");
-    }
-
-    private void SetVisible(bool isVisible)
-    {
-        // 오브젝트는 켜 둔 채 Canvas만 끄고 켠다. 꺼져 있어도 상태 변경을 계속 받기 위해서다.
-        if (_canvas != null)
-        {
-            _canvas.enabled = isVisible;
-        }
-
-        // 닫혀 있는 동안에는 뒤쪽 화면이 눌리도록 레이캐스터도 함께 끈다.
-        if (_raycaster != null)
-        {
-            _raycaster.enabled = isVisible;
+            if (slot != null)
+            {
+                slot.SetReward(AttendanceManager.Instance.GetReward(slot.Day));
+            }
         }
     }
 
-    private void SetMessage(string message)
+    private void HideEffects()
     {
-        // 안내 글 칸이 있으면 글을 바꾼다.
-        if (_messageText != null)
+        // 창에 붙은 연출과 칸마다의 연출을 모두 끈다.
+        if (_effects != null)
         {
-            _messageText.text = message;
+            foreach (GameObject effect in _effects)
+            {
+                if (effect != null)
+                {
+                    effect.SetActive(false);
+                }
+            }
+        }
+
+        if (_slots == null)
+        {
+            return;
+        }
+
+        foreach (UI_AttendanceSlot slot in _slots)
+        {
+            if (slot != null)
+            {
+                slot.HideEffects();
+            }
         }
     }
 }
