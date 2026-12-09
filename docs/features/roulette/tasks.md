@@ -8,7 +8,7 @@
 - 번호는 만드는 순서다. 앞 태스크의 결과를 뒤 태스크가 쓴다.
 - 완료 조건은 **EditMode 테스트**와 **Play 확인**으로 나눈다. 싱글톤 Manager, UseCase, `OnApplicationFocus`, DOTween 회전, 프리팹 표시는 EditMode로 확인할 수 없으므로 Play로 확인한다(`adr.md`의 「정의서와 다른 곳」).
 - 시간과 날짜가 걸린 동작은 기기 시계를 바꿔서 Play로 확인한다. 시계를 옮기는 디버그 도구는 만들지 않는다.
-- `spec-fixed.md` 5장의 [미결] 4곳(기본 문구, 돌리는 중 문구, 회전 중 `CloseButton`, 마지막 횟수 문구)은 사용자가 정한 뒤에 확정한다. 해당 완료 조건에는 「[미결]」을 붙였고, 확정 전에는 정의서의 추천대로 확인한다.
+- `spec-fixed.md` 5장의 [미결] 4곳은 사용자가 「추천대로」라고 정했다(`adr.md`의 「미결 4곳의 확정」). 기본 문구는 「룰렛을 돌려 젬을 받으세요.」, 돌리는 중 문구는 이전 문구 유지, 회전 중 `CloseButton`은 비활성, 마지막 횟수를 쓴 돌림의 문구는 「오늘 횟수를 모두 썼어요. 내일 또 오세요!」다. `spec-fixed.md`는 고치지 않았다.
 
 ## 모든 태스크의 공통 완료 조건
 
@@ -81,7 +81,7 @@ HUD 상단 오른쪽의 `UI_RouletteButton`을 누르면 `UI_RoulettePopup`이 �
 
 ### 완료 조건 (Play로 확인)
 
-- Given 로그인한 계정으로 `GameScene`을 시작했고 저장값이 없다, When HUD 상단 오른쪽 `UI_RouletteButton`을 누른다, Then `UI_RoulettePopup`이 열리고 `Amount0`~`Amount5`에 1·2·3·5·10·30이 보이고 `RemainingText`가 「남은 횟수: 3/3」이고 `SpinButton`이 활성이다.
+- Given 로그인한 계정으로 `GameScene`을 시작했고 저장값이 없다, When HUD 상단 오른쪽 `UI_RouletteButton`을 누른다, Then `UI_RoulettePopup`이 열리고 `Amount0`~`Amount5`에 1·2·3·5·10·30이 보이고 `RemainingText`가 「남은 횟수: 3/3」이고 `MessageText`가 「룰렛을 돌려 젬을 받으세요.」이고 `SpinButton`이 활성이다.
 - Given 저장값이 없다, When 창을 열지 않고 HUD를 본다, Then `UI_RouletteButton`의 `RedDot`이 켜져 있다.
 - Given 창이 열려 있다, When `CloseButton`을 누른다, Then 창이 닫히고, 다시 버튼을 누르면 같은 값으로 열린다.
 - Given 창이 열려 있다, When `SpinButton`을 누른다, Then 아무 일도 일어나지 않는다(이 태스크의 범위 밖).
@@ -106,7 +106,7 @@ HUD 상단 오른쪽의 `UI_RouletteButton`을 누르면 `UI_RoulettePopup`이 �
 - **UI**: `UI_RoulettePopup`의 `SpinButton` 연결과 상태별 표시(`RemainingText`, `MessageText`, 버튼 활성), `UI_RouletteButton`의 `RedDot` 갱신, 창이 열릴 때마다 다시 맞춤.
 
 구현 때 확인할 것:
-- 문구는 정의서 5장의 상태별 표를 따른다. [미결]인 문구(기본 문구, 마지막 횟수 문구)는 사용자가 정하기 전까지 추천 문구로 한다.
+- 문구는 정의서 5장의 상태별 표와 `adr.md`의 「미결 4곳의 확정」을 따른다(기본 문구 「룰렛을 돌려 젬을 받으세요.」, 마지막 횟수 문구 「오늘 횟수를 모두 썼어요. 내일 또 오세요!」).
 - 변경 이벤트는 `Execute` 안에서 난다(ADR-8). 이 태스크에서는 연출이 없으므로 이벤트가 오면 바로 결과 문구를 보여 준다.
 
 ### 완료 조건 (EditMode 테스트)
@@ -137,7 +137,7 @@ HUD 상단 오른쪽의 `UI_RouletteButton`을 누르면 `UI_RoulettePopup`이 �
 ### 완료 조건 (Play로 확인)
 
 - Given 3/3이고 창이 열려 있다, When `SpinButton`을 누른다, Then HUD의 젬이 6칸 중 한 칸의 개수만큼 늘고, `RemainingText`가 「남은 횟수: 2/3」이 되고, `MessageText`가 「+N 젬을 받았어요!」이다(N은 늘어난 젬 개수와 같다). `SpinButton`은 활성이고 `RedDot`은 켜져 있다.
-- Given 1번 돌렸다, When 두 번 더 누른다, Then 3번째 뒤에 `RemainingText`가 「남은 횟수: 0/3」이고 `SpinButton`이 비활성이고 `MessageText`가 「오늘 횟수를 모두 썼어요. 내일 또 오세요!」(마지막 횟수 문구는 [미결])이고 HUD의 `RedDot`이 꺼진다. 총 늘어난 젬이 세 번의 당첨 개수 합과 같다.
+- Given 1번 돌렸다, When 두 번 더 누른다, Then 3번째 뒤에 `RemainingText`가 「남은 횟수: 0/3」이고 `SpinButton`이 비활성이고 `MessageText`가 「오늘 횟수를 모두 썼어요. 내일 또 오세요!」이고 HUD의 `RedDot`이 꺼진다. 총 늘어난 젬이 세 번의 당첨 개수 합과 같다.
 - Given 한 번 돌렸다, When Play를 멈췄다 다시 시작한다, Then 창에 「남은 횟수: 2/3」이 보이고 젬 잔액이 유지돼 있다.
 - Given 3번 모두 썼다, When 기기 날짜를 하루 뒤로 바꾸고 창을 닫았다 다시 연다, Then 「남은 횟수: 3/3」이고 `SpinButton`이 활성이고 `RedDot`이 켜져 있다.
 - Given 3번 모두 썼고 `RedDot`이 꺼져 있다, When 기기 날짜를 하루 뒤로 바꾸고 Unity 창의 포커스를 잃었다 되찾는다(앱 복귀), Then 창을 열지 않아도 `RedDot`이 켜진다. 창이 열려 있었다면 「남은 횟수: 3/3」으로 갱신된다. 같은 날 포커스만 오가면 아무 일도 일어나지 않는다.
@@ -159,7 +159,7 @@ HUD 상단 오른쪽의 `UI_RouletteButton`을 누르면 `UI_RoulettePopup`이 �
 
 구현 때 확인할 것:
 - `Wheel` 안에서 칸 6개(`Amount0`~`Amount5`, `GemIcon0`~`GemIcon5`)가 몇 도 간격으로 어느 각도부터 놓여 있는지, `Pin`이 어디를 가리키는지 프리팹에서 확인한 뒤 각도 계산에 쓴다(정의서 11장). `Art`, `Ring`, `Hub`가 `Wheel`과 함께 돌아야 하는지도 본다.
-- 회전 중 `CloseButton`을 막을지는 [미결]이다. 어느 쪽으로 정해져도 아래 `OnDisable` 처리는 둔다.
+- 회전 중에는 `CloseButton`을 비활성으로 둔다(확정). 그래도 다른 경로로 창이 꺼질 수 있으므로 `OnDisable` 처리는 둔다.
 
 ### 완료 조건 (EditMode 테스트)
 
@@ -170,11 +170,12 @@ HUD 상단 오른쪽의 `UI_RouletteButton`을 누르면 `UI_RoulettePopup`이 �
 - Given 3/3이고 창이 열려 있다, When `SpinButton`을 누른다, Then `Wheel`이 약 3초 돌며 서서히 느려지다 멈추고, 멈춘 칸이 `Pin` 아래에 있다. 그 칸의 `Amount` 글이 HUD 젬 증가량과 `MessageText`의 N과 같다.
 - Given 날짜를 바꿔 가며 여러 번 돌린다(6번 이상), When 매번 멈춘 칸을 본다, Then 항상 `Pin` 아래의 칸이 당첨 칸이고, 다른 칸에도 멈춘다(항상 같은 칸이 아니다).
 - Given `Wheel`이 도는 중이다, When `SpinButton`을 연타한다, Then 횟수는 한 번만 깎인다. `SpinButton`은 비활성이다.
-- Given 돌리는 중이다, When 누른 직후를 본다, Then `RemainingText`는 이미 깎인 값이고 `MessageText`는 이전 문구 그대로다([미결], 추천은 이전 문구 유지). HUD의 젬은 이미 늘어 있다.
+- Given 돌리는 중이다, When 누른 직후를 본다, Then `RemainingText`는 이미 깎인 값이고 `MessageText`는 이전 문구 그대로다. HUD의 젬은 이미 늘어 있다.
 - Given `Wheel`이 멈췄다, When 멈춘 직후를 본다, Then `MessageText`가 「+N 젬을 받았어요!」이고, 남은 횟수가 있으면 `SpinButton`이 다시 활성이다.
-- Given 마지막 횟수를 썼다, When `Wheel`이 멈춘다, Then `MessageText`가 「오늘 횟수를 모두 썼어요. 내일 또 오세요!」([미결])이고 `SpinButton`이 비활성이다.
+- Given 마지막 횟수를 썼다, When `Wheel`이 멈춘다, Then `MessageText`가 「오늘 횟수를 모두 썼어요. 내일 또 오세요!」이고 `SpinButton`이 비활성이다(「+N 젬을 받았어요!」가 아니다).
 - Given 한 번 돌려 멈춘 상태, When 다시 돌린다, Then 멈춘 각도에서 이어서 돌고 이번에도 당첨 칸에 멈춘다.
-- Given `Wheel`이 도는 중이다, When 창이 꺼진다(`CloseButton`을 막는다면 그 비활성 상태를 확인하고, 막지 않는다면 눌러 본다), Then `Wheel`이 당첨 각도에 맞춰지고 `_isSpinning`이 풀려 다시 열면 `SpinButton`이 횟수에 맞게 활성이다(영구 비활성이 아니다). 젬은 이미 한 번만 지급돼 있고 횟수는 한 번만 깎여 있다.
+- Given `Wheel`이 도는 중이다, When `CloseButton`을 누르려 한다, Then `CloseButton`이 비활성이라 창이 닫히지 않고, 멈춘 뒤에는 다시 활성이다.
+- Given `Wheel`이 도는 중이다, When 다른 경로로 창이 꺼진다(Play 중 Hierarchy에서 `UI_RoulettePopup`을 끈다), Then `Wheel`이 당첨 각도에 맞춰지고 `_isSpinning`이 풀려 다시 열면 `SpinButton`이 횟수에 맞게 활성이다(영구 비활성이 아니다). 젬은 이미 한 번만 지급돼 있고 횟수는 한 번만 깎여 있다.
 - Given 돌리는 중이다, When Play를 멈췄다 다시 시작한다, Then 횟수가 깎이고 젬이 들어온 상태가 유지돼 있고 다시 돌릴 수는 없다(횟수가 남아 있다면 남은 만큼만).
 - Given 창을 열고 돌리는 동안, When 세로 화면(1080×2400) 캡처를 본다, Then `Wheel`, `Pin`, `SpinButton`, 문구가 잘리거나 겹치지 않는다.
 
@@ -182,4 +183,4 @@ HUD 상단 오른쪽의 `UI_RouletteButton`을 누르면 `UI_RoulettePopup`이 �
 
 ## 확인 요청
 
-태스크 목록을 확인해 주세요. 합치거나 쪼개거나 순서를 바꾸려면 알려 주세요. [미결] 4곳의 답을 주시면 해당 완료 조건의 「[미결]」 표시를 정리합니다.
+태스크 목록을 확인해 주세요. 합치거나 쪼개거나 순서를 바꾸려면 알려 주세요.
