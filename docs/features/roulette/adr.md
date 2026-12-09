@@ -10,7 +10,7 @@
 
 - **누가 정했는가**: 사용자가 「어떤 구조로 만들지 ADR로 남겨 줘」라고 요청했고 구조 안은 따로 고르지 않았다. 그래서 `spec-fixed.md`의 추천을 근거로 채웠다. 다른 안을 원하면 해당 ADR을 고친다. 아직 사용자의 검토를 받지 않았다.
 - **읽은 근거**: `CLAUDE.md`, `.claude/rules/outgame.md`, `Assets/01_Script/Outgame/Attendance/`(`Attendance`, `AttendanceManager`, `ClaimAttendanceUseCase`, `AttendanceRewardTableSO`, `IDateProvider`, `DeviceDateProvider`)와 `UI/Attendance/`, `CurrencyManager`, `docs/features/attendance/prd.md`의 ADR, `UI_RoulettePopup`·`UI_RouletteButton` 프리팹, `GameScene`.
-- 정의서(`spec-original.md`, `spec-fixed.md`)는 고치지 않았다. 정의서와 다르면 이 문서를 따른다.
+- `spec-original.md`는 고치지 않았다. `spec-fixed.md`는 [미결] 4곳을 확정한 내용만 사용자의 요청으로 반영했다. 그 밖에 정의서와 다르면 이 문서를 따른다.
 
 ## 정의서와 다른 곳
 
@@ -334,7 +334,7 @@ Assets/01_Script/Tests/Editor/Roulette/        // 엔티티, 표, 저장소 테�
 
 ## 미결 4곳의 확정
 
-`spec-fixed.md` 5장의 [미결] 4곳은 구조 결정이 아니라 화면 규칙이다. 사용자가 「추천대로」라고 정해서 아래와 같이 확정한다. `spec-fixed.md`는 고치지 않았으므로 이 문서를 따른다.
+`spec-fixed.md` 5장의 [미결] 4곳은 구조 결정이 아니라 화면 규칙이다. 사용자가 「추천대로」라고 정해서 아래와 같이 확정한다. 같은 내용을 사용자의 요청으로 `spec-fixed.md` 5장에도 [추천 확정]으로 반영했다.
 
 | # | 항목 | 확정 | 이유 |
 | --- | --- | --- | --- |
