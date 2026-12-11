@@ -1060,6 +1060,7 @@ GameObject:
   m_Component:
   - component: {fileID: 893798009}
   - component: {fileID: 893798010}
+  - component: {fileID: 893798011}
   m_Layer: 0
   m_Name: Calculator
   m_TagString: Untagged
@@ -1102,6 +1103,26 @@ MonoBehaviour:
   _subButton: {fileID: 1490713687}
   _mulButton: {fileID: 1954829846}
   _divButton: {fileID: 96469802}
+--- !u!114 &893798011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 893798008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d17775b4fe222749bd6b9cb5d839c85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UI_Calculate
+  _url: http://127.0.0.1:8000/calculate
+  _number1Input: {fileID: 772334290}
+  _number2Input: {fileID: 1475896630}
+  _addButton: {fileID: 1994281190}
+  _subButton: {fileID: 1490713687}
+  _mulButton: {fileID: 1954829846}
+  _divButton: {fileID: 96469802}
+  _resultText: {fileID: 1933318411}
 --- !u!1 &986571128
 GameObject:
   m_ObjectHideFlags: 0

@@ -5,25 +5,35 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
-// 두 수를 입력받아 서버의 사칙연산 API를 부르고 결과를 화면에 보여 주는 연습 스크립트
-public class CalculatorPractice : MonoBehaviour
+// 두 수를 입력받아 서버의 사칙연산 API를 부르고 결과를 화면에 보여 주는 화면 스크립트
+public class UI_Calculate : MonoBehaviour
 {
-    [SerializeField] private string _baseUrl = "http://127.0.0.1:8000";
+    // 버튼 넷이 부를 연산. 이름을 소문자로 바꿔 주소의 경로로 쓴다
+    public enum OperationType
+    {
+        Add,
+        Sub,
+        Mul,
+        Div
+    }
+
+    [SerializeField] private string _url = "http://127.0.0.1:8000/calculate";
+
     [SerializeField] private TMP_InputField _number1Input;
     [SerializeField] private TMP_InputField _number2Input;
-    [SerializeField] private TMP_Text _resultText;
     [SerializeField] private Button _addButton;
     [SerializeField] private Button _subButton;
     [SerializeField] private Button _mulButton;
     [SerializeField] private Button _divButton;
+    [SerializeField] private TextMeshProUGUI _resultText;
 
     private void Start()
     {
-        // 버튼마다 서버의 어느 경로를 부를지 이어 준다
-        _addButton.onClick.AddListener(() => Calculate("add"));
-        _subButton.onClick.AddListener(() => Calculate("sub"));
-        _mulButton.onClick.AddListener(() => Calculate("mul"));
-        _divButton.onClick.AddListener(() => Calculate("div"));
+        // 버튼마다 어느 연산을 부를지 이어 준다
+        _addButton.onClick.AddListener(() => OnOperationButtonClick(OperationType.Add));
+        _subButton.onClick.AddListener(() => OnOperationButtonClick(OperationType.Sub));
+        _mulButton.onClick.AddListener(() => OnOperationButtonClick(OperationType.Mul));
+        _divButton.onClick.AddListener(() => OnOperationButtonClick(OperationType.Div));
 
         _resultText.text = "두 수를 넣고 버튼을 누르세요";
     }
@@ -37,7 +47,7 @@ public class CalculatorPractice : MonoBehaviour
         _divButton.onClick.RemoveAllListeners();
     }
 
-    private void Calculate(string operation)
+    private void OnOperationButtonClick(OperationType type)
     {
         // 두 칸이 정수인지 먼저 본다. 아니면 서버를 부르지 않는다
         if (!int.TryParse(_number1Input.text, out int number1)
@@ -47,16 +57,18 @@ public class CalculatorPractice : MonoBehaviour
             return;
         }
 
-        StartCoroutine(GetResult(operation, number1, number2));
+        StartCoroutine(GetCalculate(number1, number2, type));
     }
 
-    private IEnumerator GetResult(string operation, int number1, int number2)
+    private IEnumerator GetCalculate(int number1, int number2, OperationType type)
     {
         // 경로 뒤에 ?이름=값&이름=값으로 두 수를 붙인다
-        string url = $"{_baseUrl}/{operation}?number1={number1}&number2={number2}";
+        string finalUrl = $"{_url}/{type.ToString().ToLower()}?number1={number1}&number2={number2}";
 
-        // 주소로 GET 요청을 만들고, 응답이 올 때까지 기다린다
-        using UnityWebRequest request = UnityWebRequest.Get(url);
+        // 주소로 보낼 GET 요청을 만든다
+        using UnityWebRequest request = UnityWebRequest.Get(finalUrl);
+
+        // 요청을 보내고 응답이 올 때까지 기다린다
         yield return request.SendWebRequest();
 
         // 실패했으면 까닭을 화면과 Console에 남기고 끝낸다
