@@ -12,18 +12,19 @@ public class UI_RoulettePopup : MonoBehaviour
     // 오늘 횟수를 모두 썼을 때 보여 주는 문구.
     private const string SoldOutMessage = "오늘 횟수를 모두 썼어요. 내일 또 오세요!";
 
-    // 프리팹에서 잰 값이다. 0번 칸은 Wheel 안에서 120도 자리에 있고, 칸 번호가 하나 오를 때마다 60도씩 돌아간다.
-    private const float FirstSlotAngle = 120f;
-
-    // Pin은 Wheel의 위쪽을 가리킨다. 당첨 칸을 이 각도로 가져와야 한다.
-    private const float PinAngle = 90f;
-
     [SerializeField] private RectTransform _wheel;
     [SerializeField] private TextMeshProUGUI[] _amountTexts;
     [SerializeField] private Button _spinButton;
     [SerializeField] private Button _closeButton;
     [SerializeField] private TextMeshProUGUI _remainingText;
     [SerializeField] private TextMeshProUGUI _messageText;
+
+    [Header("Wheel 각도")]
+    // 0번 칸이 Wheel 안에서 놓인 각도. 프리팹에서 바퀴 그림을 돌리면 이 값도 함께 맞춘다.
+    [SerializeField] private float _firstSlotAngle = 120f;
+
+    // Pin이 가리키는 각도. 당첨 칸을 이 각도로 가져와야 한다.
+    [SerializeField] private float _pinAngle = 90f;
 
     [Header("회전 연출")]
     [SerializeField] private float _spinDuration = 3f;
@@ -52,15 +53,8 @@ public class UI_RoulettePopup : MonoBehaviour
     private void Start()
     {
         // 버튼 누름을 코드에서 잇는다. 프리팹에는 연결이 비어 있다.
-        if (_spinButton != null)
-        {
-            _spinButton.onClick.AddListener(OnSpinButtonClicked);
-        }
-
-        if (_closeButton != null)
-        {
-            _closeButton.onClick.AddListener(Close);
-        }
+        _spinButton.onClick.AddListener(OnSpinButtonClicked);
+        _closeButton.onClick.AddListener(Close);
 
         // 상태가 바뀔 때마다 다시 그리도록 구독한다.
         if (RouletteManager.Instance != null)
@@ -165,13 +159,6 @@ public class UI_RoulettePopup : MonoBehaviour
 
     private void StartSpin(int slotIndex)
     {
-        // Wheel이 연결되지 않았으면 연출 없이 결과만 보인다.
-        if (_wheel == null)
-        {
-            FinishSpin();
-            return;
-        }
-
         // 멈출 각도를 정하고, 멈춘 각도에서 이어서 여러 바퀴를 더 돈다.
         _targetAngle = GetTargetAngle(slotIndex);
         _spinAngle = Mathf.Repeat(_wheel.localEulerAngles.z, 360f);
@@ -211,10 +198,7 @@ public class UI_RoulettePopup : MonoBehaviour
     {
         // 트윈이 주는 각도를 Wheel에 그대로 적용한다. Ring과 Pin, Hub는 Wheel 밖에 있어 함께 돌지 않는다.
         _spinAngle = angle;
-        if (_wheel != null)
-        {
-            _wheel.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
+        _wheel.localRotation = Quaternion.Euler(0f, 0f, angle);
     }
 
     private void Refresh()
@@ -227,10 +211,7 @@ public class UI_RoulettePopup : MonoBehaviour
 
         // 남은 횟수는 돌리자마자 깎인 값으로 바꾼다. 화면은 날짜를 모른다(ADR-3).
         int remainingCount = RouletteManager.Instance.RemainingCount;
-        if (_remainingText != null)
-        {
-            _remainingText.text = $"남은 횟수: {remainingCount}/{RouletteManager.Instance.DailySpinCount}";
-        }
+        _remainingText.text = $"남은 횟수: {remainingCount}/{RouletteManager.Instance.DailySpinCount}";
 
         // 도는 동안에는 버튼과 문구를 건드리지 않는다. 멈춘 뒤에 한 번에 맞춘다(ADR-7).
         if (_isSpinning)
@@ -240,25 +221,14 @@ public class UI_RoulettePopup : MonoBehaviour
 
         // 다시 돌릴 수 있을 때만 버튼을 누를 수 있고, 닫기는 멈춘 뒤 언제나 누를 수 있다.
         SetButtonsInteractable(true);
-
-        if (_messageText != null)
-        {
-            _messageText.text = _message;
-        }
+        _messageText.text = _message;
     }
 
     private void SetButtonsInteractable(bool isStopped)
     {
         // 회전 중에는 둘 다 잠근다. 멈춰 있을 때 돌리기는 남은 횟수에 따라 갈린다(ADR 미결 3).
-        if (_spinButton != null)
-        {
-            _spinButton.interactable = isStopped && _spinUseCase.CanExecute();
-        }
-
-        if (_closeButton != null)
-        {
-            _closeButton.interactable = isStopped;
-        }
+        _spinButton.interactable = isStopped && _spinUseCase.CanExecute();
+        _closeButton.interactable = isStopped;
     }
 
     private void SetIdleMessage()
@@ -271,31 +241,27 @@ public class UI_RoulettePopup : MonoBehaviour
     private void SetAmountTexts()
     {
         // 칸마다 데이터 에셋의 개수를 적는다. 큰 숫자는 짧은 모양으로 적는다.
-        if (_amountTexts == null || RouletteManager.Instance == null)
+        if (RouletteManager.Instance == null)
         {
             return;
         }
 
         for (int index = 0; index < _amountTexts.Length; index++)
         {
-            if (_amountTexts[index] != null)
-            {
-                _amountTexts[index].text = RouletteManager.Instance.GetSlot(index).ToCurrency().ToFormattedString();
-            }
+            _amountTexts[index].text = RouletteManager.Instance.GetSlot(index).ToCurrency().ToFormattedString();
         }
     }
 
-    private static float GetTargetAngle(int slotIndex)
+    private float GetTargetAngle(int slotIndex)
     {
         // 칸이 놓인 각도만큼 되돌리면 그 칸이 Pin 아래로 온다.
-        float slotAngle = FirstSlotAngle + 360f / Roulette.SlotCount * slotIndex;
-        return Mathf.Repeat(PinAngle - slotAngle, 360f);
+        float slotAngle = _firstSlotAngle + 360f / Roulette.SlotCount * slotIndex;
+        return Mathf.Repeat(_pinAngle - slotAngle, 360f);
     }
 
     private static string GetRewardMessage(Currency reward)
     {
-        // 받은 보상을 한 줄로 적는다. 이번 기획의 보상은 모두 젬이다.
-        string name = reward.Type == CurrencyType.Gem ? "젬을" : "골드를";
-        return $"+{reward.ToFormattedString()} {name} 받았어요!";
+        // 받은 보상을 한 줄로 적는다. 재화 이름은 CurrencyTypeExtension 한 곳에서만 정한다.
+        return $"+{reward.ToFormattedString()} {reward.Type.ToObjectPhrase()} 받았어요!";
     }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 룰렛 6칸의 보상과 가중치, 하루 무료 횟수를 담는 테이블 에셋.
-// 표가 지켜야 할 규칙(ADR-2)과 가중치로 칸을 뽑는 규칙(ADR-6)도 여기에 둔다.
+// 표가 지켜야 할 규칙(ADR-2)까지만 여기에 두고, 가중치로 칸을 뽑는 규칙은 Roulette이 가진다(ADR-6).
 [CreateAssetMenu(fileName = "RouletteRewardTable", menuName = "CapybaraClicker/Roulette Reward Table")]
 public class RouletteRewardTableSO : ScriptableObject
 {
@@ -16,25 +16,6 @@ public class RouletteRewardTableSO : ScriptableObject
     public IReadOnlyList<RouletteSlot> Slots => _slots;
 
     public int DailySpinCount => _dailySpinCount;
-
-    // 모든 칸의 가중치를 더한 값. 뽑기 값(roll)이 놓일 수 있는 범위의 끝이다.
-    public int TotalWeight
-    {
-        get
-        {
-            // 칸마다의 몫을 모두 더한다.
-            int total = 0;
-            foreach (RouletteSlot slot in _slots)
-            {
-                if (slot != null)
-                {
-                    total += slot.Weight;
-                }
-            }
-
-            return total;
-        }
-    }
 
     // 틀린 점을 모두 모아 돌려준다. 비어 있으면 통과다.
     public static IReadOnlyList<string> Validate(RouletteRewardTableSO table)
@@ -100,31 +81,5 @@ public class RouletteRewardTableSO : ScriptableObject
         }
 
         return _slots[index];
-    }
-
-    // 뽑기 값으로 당첨 칸을 고른다. roll은 0 이상 TotalWeight 미만이다(ADR-6).
-    public int PickSlotIndex(double roll)
-    {
-        int totalWeight = TotalWeight;
-
-        // 범위 밖의 값으로는 어느 칸도 고를 수 없다.
-        if (double.IsNaN(roll) || roll < 0 || roll >= totalWeight)
-        {
-            throw new ArgumentOutOfRangeException(nameof(roll), roll, $"뽑기 값은 0 이상 {totalWeight} 미만이어야 합니다.");
-        }
-
-        // 앞 칸부터 가중치를 더해 가며 처음으로 뽑기 값을 넘어서는 칸이 당첨 칸이다.
-        int accumulated = 0;
-        for (int index = 0; index < _slots.Count; index++)
-        {
-            accumulated += _slots[index].Weight;
-            if (roll < accumulated)
-            {
-                return index;
-            }
-        }
-
-        // 가중치 합까지 더했는데도 넘지 못하는 값은 위에서 걸러진다.
-        throw new InvalidOperationException($"뽑기 값 {roll}로 칸을 고르지 못했습니다. (가중치 합: {totalWeight})");
     }
 }

@@ -31,15 +31,8 @@ public class UI_AttendancePopup : MonoBehaviour
     private void Start()
     {
         // 버튼 누름을 코드에서 잇는다. 프리팹에는 연결이 비어 있다.
-        if (_claimButton != null)
-        {
-            _claimButton.onClick.AddListener(OnClaimButtonClicked);
-        }
-
-        if (_closeButton != null)
-        {
-            _closeButton.onClick.AddListener(Close);
-        }
+        _claimButton.onClick.AddListener(OnClaimButtonClicked);
+        _closeButton.onClick.AddListener(Close);
 
         // 상태가 바뀔 때마다 다시 그리도록 구독한다.
         if (AttendanceManager.Instance != null)
@@ -110,73 +103,44 @@ public class UI_AttendancePopup : MonoBehaviour
         int? claimableDay = AttendanceManager.Instance.ClaimableDay;
 
         // 칸마다 받음·오늘 받을 칸·대기 가운데 하나로 맞춘다.
-        if (_slots != null)
+        foreach (UI_AttendanceSlot slot in _slots)
         {
-            foreach (UI_AttendanceSlot slot in _slots)
-            {
-                if (slot != null)
-                {
-                    slot.SetState(slot.Day <= checkedCount, slot.Day == claimableDay);
-                }
-            }
+            slot.SetState(slot.Day <= checkedCount, slot.Day == claimableDay);
         }
 
         // 받을 수 있을 때만 버튼을 누를 수 있다.
         bool canClaim = _claimUseCase.CanExecute();
-        if (_claimButton != null)
-        {
-            _claimButton.interactable = canClaim;
-        }
+        _claimButton.interactable = canClaim;
 
         // 문구도 같은 때에 함께 바꾼다.
-        if (_messageText != null)
-        {
-            _messageText.text = canClaim ? ReadyMessage : ClaimedMessage;
-        }
+        _messageText.text = canClaim ? ReadyMessage : ClaimedMessage;
     }
 
     private void SetRewardTexts()
     {
         // 칸마다 자기 일차의 보상을 적는다.
-        if (_slots == null || AttendanceManager.Instance == null)
+        if (AttendanceManager.Instance == null)
         {
             return;
         }
 
         foreach (UI_AttendanceSlot slot in _slots)
         {
-            if (slot != null)
-            {
-                slot.SetReward(AttendanceManager.Instance.GetReward(slot.Day));
-            }
+            slot.SetReward(AttendanceManager.Instance.GetReward(slot.Day));
         }
     }
 
     private void HideEffects()
     {
         // 창에 붙은 연출과 칸마다의 연출을 모두 끈다.
-        if (_effects != null)
+        foreach (GameObject effect in _effects)
         {
-            foreach (GameObject effect in _effects)
-            {
-                if (effect != null)
-                {
-                    effect.SetActive(false);
-                }
-            }
-        }
-
-        if (_slots == null)
-        {
-            return;
+            effect.SetActive(false);
         }
 
         foreach (UI_AttendanceSlot slot in _slots)
         {
-            if (slot != null)
-            {
-                slot.HideEffects();
-            }
+            slot.HideEffects();
         }
     }
 }

@@ -72,8 +72,9 @@ public class RouletteManager : SingletonBehaviour<RouletteManager>
 
     public int PickSlotIndex()
     {
-        // 0 이상 가중치 합 미만의 값을 만들어 표에 넘긴다. 뽑는 규칙은 표가 가진다(ADR-6).
-        return _rewardTable.PickSlotIndex(_random.NextDouble() * _rewardTable.TotalWeight);
+        // 0 이상 가중치 합 미만의 값을 만들어 넘긴다. 뽑는 규칙은 Roulette이 가진다(ADR-6).
+        int totalWeight = Roulette.GetTotalWeight(_rewardTable.Slots);
+        return Roulette.PickSlotIndex(_rewardTable.Slots, _random.NextDouble() * totalWeight);
     }
 
     public bool TrySpin()

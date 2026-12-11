@@ -31,19 +31,13 @@ public class UI_Login : MonoBehaviour
         SetPanels(showLoading: false);
 
         // 로그인 버튼 클릭을 구독한다.
-        if (_loginButton != null)
-        {
-            _loginButton.onClick.AddListener(OnLoginButtonClicked);
-        }
+        _loginButton.onClick.AddListener(OnLoginButtonClicked);
     }
 
     private void OnDestroy()
     {
         // 로그인 버튼 클릭 구독을 해제한다.
-        if (_loginButton != null)
-        {
-            _loginButton.onClick.RemoveListener(OnLoginButtonClicked);
-        }
+        _loginButton.onClick.RemoveListener(OnLoginButtonClicked);
     }
 
     private void OnLoginButtonClicked()
@@ -92,38 +86,21 @@ public class UI_Login : MonoBehaviour
     private void SetPanels(bool showLoading)
     {
         // 로그인 화면과 로딩 화면 중 하나만 켠다.
-        if (_loginPanel != null)
-        {
-            _loginPanel.SetActive(!showLoading);
-        }
-
-        if (_loadingPanel != null)
-        {
-            _loadingPanel.SetActive(showLoading);
-        }
+        _loginPanel.SetActive(!showLoading);
+        _loadingPanel.SetActive(showLoading);
     }
 
     private void SetProgress(float progress)
     {
         // 슬라이더와 「72%」 같은 글자를 함께 맞춘다.
-        if (_progressSlider != null)
-        {
-            _progressSlider.value = progress;
-        }
-
-        if (_progressText != null)
-        {
-            _progressText.text = $"{Mathf.RoundToInt(progress * 100)}%";
-        }
+        _progressSlider.value = progress;
+        _progressText.text = $"{Mathf.RoundToInt(progress * 100)}%";
     }
 
     private void SetMessage(string message)
     {
-        // 안내 글 칸이 있으면 글을 바꾼다.
-        if (_messageText != null)
-        {
-            _messageText.text = message;
-        }
+        // 안내 글을 바꾼다.
+        _messageText.text = message;
     }
 
     private static string GetFailMessage(AuthFailReason? reason)

@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
 
-// 룰렛의 횟수 규칙을 가진 엔티티. 마지막으로 돌린 날의 횟수와 날짜만 들고,
-// 판정에 필요한 오늘 날짜와 하루 횟수는 규칙 메서드의 인자로 받는다(ADR-4).
+// 룰렛의 횟수 규칙과 가중치로 칸을 뽑는 규칙을 가진 엔티티. 마지막으로 돌린 날의 횟수와 날짜만 들고,
+// 판정에 필요한 오늘 날짜와 하루 횟수, 칸의 기획 값은 규칙 메서드의 인자로 받는다(ADR-4, ADR-6).
 public class Roulette : IReadOnlyRoulette
 {
     // 룰렛의 보상 칸 수.
@@ -27,6 +28,48 @@ public class Roulette : IReadOnlyRoulette
         // 날짜는 시각을 버리고 날짜만 든다.
         UsedCount = usedCount;
         LastSpinDate = lastSpinDate?.Date;
+    }
+
+    // 모든 칸의 가중치를 더한 값. 뽑기 값(roll)이 놓일 수 있는 범위의 끝이다(ADR-6).
+    public static int GetTotalWeight(IReadOnlyList<RouletteSlot> slots)
+    {
+        // 칸마다의 몫을 모두 더한다.
+        int total = 0;
+        foreach (RouletteSlot slot in slots)
+        {
+            if (slot != null)
+            {
+                total += slot.Weight;
+            }
+        }
+
+        return total;
+    }
+
+    // 뽑기 값으로 당첨 칸을 고른다. roll은 0 이상 가중치 합 미만이다(ADR-6).
+    public static int PickSlotIndex(IReadOnlyList<RouletteSlot> slots, double roll)
+    {
+        int totalWeight = GetTotalWeight(slots);
+
+        // 범위 밖의 값으로는 어느 칸도 고를 수 없다.
+        if (double.IsNaN(roll) || roll < 0 || roll >= totalWeight)
+        {
+            throw new ArgumentOutOfRangeException(nameof(roll), roll, $"뽑기 값은 0 이상 {totalWeight} 미만이어야 합니다.");
+        }
+
+        // 앞 칸부터 가중치를 더해 가며 처음으로 뽑기 값을 넘어서는 칸이 당첨 칸이다.
+        int accumulated = 0;
+        for (int index = 0; index < slots.Count; index++)
+        {
+            accumulated += slots[index].Weight;
+            if (roll < accumulated)
+            {
+                return index;
+            }
+        }
+
+        // 가중치 합까지 더했는데도 넘지 못하는 값은 위에서 걸러진다.
+        throw new InvalidOperationException($"뽑기 값 {roll}로 칸을 고르지 못했습니다. (가중치 합: {totalWeight})");
     }
 
     public int GetUsedCount(DateTime today)

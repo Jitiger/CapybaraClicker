@@ -33,10 +33,6 @@ public class UI_Currency : MonoBehaviour
     {
         // 바뀐 종류의 칸만 고른다.
         TextMeshProUGUI text = balance.Type == CurrencyType.Gold ? _goldText : _gemText;
-        if (text == null)
-        {
-            return;
-        }
 
         // 잔액을 Currency의 형식으로 적는다.
         text.text = balance.ToFormattedString();

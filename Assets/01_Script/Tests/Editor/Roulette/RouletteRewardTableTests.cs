@@ -130,7 +130,7 @@ public class RouletteRewardTableTests
         RouletteRewardTableSO table = CreateTable();
 
         // 실행과 확인: 35+30+20+10+4+1 = 100이다.
-        Assert.That(table.TotalWeight, Is.EqualTo(100));
+        Assert.That(Roulette.GetTotalWeight(table.Slots), Is.EqualTo(100));
     }
 
     [TestCase(0.0, 0)]
@@ -146,7 +146,7 @@ public class RouletteRewardTableTests
         RouletteRewardTableSO table = CreateTable();
 
         // 실행과 확인: 구간의 첫 값과 끝 값, 경계 값이 모두 제 칸으로 가야 한다.
-        Assert.That(table.PickSlotIndex(roll), Is.EqualTo(expectedIndex));
+        Assert.That(Roulette.PickSlotIndex(table.Slots, roll), Is.EqualTo(expectedIndex));
     }
 
     [TestCase(-0.001)]
@@ -157,7 +157,7 @@ public class RouletteRewardTableTests
         RouletteRewardTableSO table = CreateTable();
 
         // 실행과 확인: 0 이상 100 미만이 아니면 칸을 고를 수 없다.
-        Assert.Throws<ArgumentOutOfRangeException>(() => table.PickSlotIndex(roll));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Roulette.PickSlotIndex(table.Slots, roll));
     }
 
     [Test]
@@ -167,8 +167,8 @@ public class RouletteRewardTableTests
         RouletteRewardTableSO table = CreateTable(weights: new[] { 1, 1, 1, 1, 1, 1 });
 
         // 실행과 확인: 합이 6일 때 3.5는 네 번째 칸(3번)에 든다.
-        Assert.That(table.TotalWeight, Is.EqualTo(6));
-        Assert.That(table.PickSlotIndex(3.5), Is.EqualTo(3));
+        Assert.That(Roulette.GetTotalWeight(table.Slots), Is.EqualTo(6));
+        Assert.That(Roulette.PickSlotIndex(table.Slots, 3.5), Is.EqualTo(3));
     }
 
     private static RouletteRewardTableSO CreateTable(

@@ -11,10 +11,7 @@ public class UI_RouletteButton : MonoBehaviour
     private void Start()
     {
         // 버튼을 누르면 룰렛 창을 연다.
-        if (_button != null)
-        {
-            _button.onClick.AddListener(OnButtonClicked);
-        }
+        _button.onClick.AddListener(OnButtonClicked);
 
         // 상태가 바뀔 때마다 RedDot을 다시 맞추도록 구독한다.
         if (RouletteManager.Instance != null)
@@ -38,10 +35,7 @@ public class UI_RouletteButton : MonoBehaviour
     private void OnButtonClicked()
     {
         // 창을 연다.
-        if (_popup != null)
-        {
-            _popup.Open();
-        }
+        _popup.Open();
     }
 
     private void OnRouletteChanged(IReadOnlyRoulette roulette)
@@ -53,9 +47,6 @@ public class UI_RouletteButton : MonoBehaviour
     private void Refresh()
     {
         // 오늘 돌릴 수 있을 때만 RedDot을 켠다.
-        if (_redDot != null)
-        {
-            _redDot.SetActive(RouletteManager.Instance != null && RouletteManager.Instance.CanSpin);
-        }
+        _redDot.SetActive(RouletteManager.Instance != null && RouletteManager.Instance.CanSpin);
     }
 }

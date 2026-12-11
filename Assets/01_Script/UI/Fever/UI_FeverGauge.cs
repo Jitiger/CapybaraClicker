@@ -55,22 +55,13 @@ public class UI_FeverGauge : MonoBehaviour
         }
 
         // 막대는 피버 중에 그림이 바뀌고, 채운 양은 비율 그대로 넣는다.
-        if (_fill != null)
-        {
-            _fill.sprite = fever.IsActive ? _feverSprite : _chargingSprite;
-            _fill.fillAmount = fever.GaugeRatio;
-        }
+        _fill.sprite = fever.IsActive ? _feverSprite : _chargingSprite;
+        _fill.fillAmount = fever.GaugeRatio;
 
         // 숫자는 모으는 중에는 비율, 피버 중에는 MAX!다.
-        if (_percentText != null)
-        {
-            _percentText.text = fever.PercentText;
-        }
+        _percentText.text = fever.PercentText;
 
         // 띠는 피버 중에만 켠다.
-        if (_banner != null)
-        {
-            _banner.SetActive(fever.IsActive);
-        }
+        _banner.SetActive(fever.IsActive);
     }
 }

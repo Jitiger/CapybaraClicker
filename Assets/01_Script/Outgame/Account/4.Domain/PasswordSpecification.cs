@@ -1,8 +1,11 @@
 // 비밀번호가 기획의 규칙(8~30자, 영문과 숫자를 함께)을 지키는지 예·아니오로 답하는 명세 클래스.
-public class PasswordSpecification
+public class PasswordSpecification : ISpecification<string>
 {
     public const int MinLength = 8;
     public const int MaxLength = 30;
+
+    // 규칙을 어겼을 때 사람에게 보일 안내문.
+    public string ErrorMessage => $"비밀번호는 {MinLength}~{MaxLength}자여야 하고 영문과 숫자를 하나 이상씩 담아야 합니다.";
 
     public bool IsSatisfiedBy(string password)
     {
