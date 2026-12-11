@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -49,7 +50,17 @@ public class UI_Login : MonoBehaviour
         }
 
         // 두 칸의 글자로 가입 또는 로그인을 맡긴다.
-        AuthResult result = _logInOrRegisterUseCase.Execute(_emailInput.text, _passwordInput.text);
+        // 이메일이나 비밀번호가 규칙을 어기면 Account가 예외를 던지므로, 그 안내문을 그대로 보인다.
+        AuthResult result;
+        try
+        {
+            result = _logInOrRegisterUseCase.Execute(_emailInput.text, _passwordInput.text);
+        }
+        catch (ArgumentException exception)
+        {
+            SetMessage(GetRuleMessage(exception));
+            return;
+        }
 
         // 실패하면 이유를 안내 글에 보인다.
         if (!result.IsSuccess)
@@ -101,6 +112,21 @@ public class UI_Login : MonoBehaviour
     {
         // 안내 글을 바꾼다.
         _messageText.text = message;
+    }
+
+    private static string GetRuleMessage(ArgumentException exception)
+    {
+        // ArgumentException은 안내문 뒤에 어느 매개변수인지를 덧붙인다. 사람에게는 앞 줄만 보인다.
+        string message = exception.Message.Split('\n')[0];
+
+        // 덧붙임이 같은 줄에 오는 환경도 있으므로 그때도 잘라 낸다.
+        int parameterIndex = message.IndexOf(" (Parameter", StringComparison.Ordinal);
+        if (parameterIndex >= 0)
+        {
+            message = message.Substring(0, parameterIndex);
+        }
+
+        return message.Trim();
     }
 
     private static string GetFailMessage(AuthFailReason? reason)
