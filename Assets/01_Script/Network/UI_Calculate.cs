@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -143,7 +143,8 @@ public class UI_Calculate : MonoBehaviour
         _displayText.text = GetOperationSymbol(operation);
     }
 
-    private void OnEqualsButtonClick()
+    // 버튼이 부르는 메서드라 async void로 둔다
+    private async void OnEqualsButtonClick()
     {
         if (_isWaiting)
         {
@@ -156,7 +157,33 @@ public class UI_Calculate : MonoBehaviour
             return;
         }
 
-        StartCoroutine(GetCalculate(int.Parse(_number1), int.Parse(_number2), _operation));
+        // 답을 기다리는 동안에는 키를 받지 않는다
+        _isWaiting = true;
+        _displayText.text = "...";
+
+        // 1. 계산 결과를 서버에서 받아 온다. 기다렸다가 돌려받으므로 화면 코드와 나눌 수 있다
+        CalculateResult result = await GetCalculateAsync(int.Parse(_number1), int.Parse(_number2), _operation);
+
+        // 기다리는 사이에 계산기가 사라졌으면 더 할 일이 없다
+        if (this == null)
+        {
+            return;
+        }
+
+        _isWaiting = false;
+        _isShowingResult = true;
+        _isEnteringSecond = false;
+
+        // 2. 받지 못했으면 까닭을 보여 주고 끝낸다
+        if (!result.IsSuccess)
+        {
+            _displayText.text = result.FailureMessage;
+            return;
+        }
+
+        // 3. 받은 결과를 화면에 넣고, 이어서 계산할 수 있게 첫 수로 삼는다
+        _displayText.text = result.Value.ToString();
+        _number1 = result.Value.ToString();
     }
 
     private void OnClearButtonClick()
@@ -170,41 +197,33 @@ public class UI_Calculate : MonoBehaviour
         _displayText.text = "0";
     }
 
-    private IEnumerator GetCalculate(int number1, int number2, OperationType type)
+    // 서버에 두 수를 보내고 계산 결과를 돌려준다. 실패하면 화면에 보일 까닭을 담아 돌려준다
+    private async Task<CalculateResult> GetCalculateAsync(int number1, int number2, OperationType type)
     {
         // 경로 뒤에 ?이름=값&이름=값으로 두 수를 붙인다
         string finalUrl = $"{_url}/{type.ToString().ToLower()}?number1={number1}&number2={number2}";
 
-        // 답을 기다리는 동안에는 키를 받지 않는다
-        _isWaiting = true;
-        _displayText.text = "...";
-
-        // 주소로 보낼 GET 요청을 만들고, 응답이 올 때까지 기다린다
+        // 주소로 보낼 GET 요청을 만든다
         using UnityWebRequest request = UnityWebRequest.Get(finalUrl);
-        yield return request.SendWebRequest();
 
-        _isWaiting = false;
-        _isShowingResult = true;
-        _isEnteringSecond = false;
+        // 요청을 보내고 응답을 기다린다. 기다리는 동안 메인 스레드는 다음 프레임을 그린다
+        await request.SendWebRequest();
 
-        // 실패했으면 까닭을 화면과 Console에 남기고 끝낸다
+        // 실패했으면 Console에 남기고 까닭을 돌려준다
         if (request.result != UnityWebRequest.Result.Success)
         {
-            _displayText.text = GetFailureMessage(request);
             Debug.LogError($"계산하지 못했습니다: {request.responseCode}, {request.downloadHandler.text}");
-            yield break;
+            return CalculateResult.Fail(GetFailureMessage(request));
         }
 
-        // 받은 JSON에서 result 값만 꺼내 보여 준다
+        // 받은 JSON에서 result 값만 꺼내 돌려준다
         CalculateResponse response = Parse<CalculateResponse>(request.downloadHandler.text);
         if (response == null)
         {
-            _displayText.text = "읽지 못했어요";
-            yield break;
+            return CalculateResult.Fail("읽지 못했어요");
         }
 
-        _displayText.text = response.result.ToString();
-        _number1 = response.result.ToString();
+        return CalculateResult.Succeed(response.result);
     }
 
     private string GetOperationSymbol(OperationType operation)
@@ -248,6 +267,33 @@ public class UI_Calculate : MonoBehaviour
         catch (ArgumentException)
         {
             return null;
+        }
+    }
+
+    // 서버에 물어본 결과. 성공하면 값을, 실패하면 화면에 보일 까닭을 담는다
+    private readonly struct CalculateResult
+    {
+        public bool IsSuccess { get; }
+
+        public float Value { get; }
+
+        public string FailureMessage { get; }
+
+        private CalculateResult(bool isSuccess, float value, string failureMessage)
+        {
+            IsSuccess = isSuccess;
+            Value = value;
+            FailureMessage = failureMessage;
+        }
+
+        public static CalculateResult Succeed(float value)
+        {
+            return new CalculateResult(true, value, null);
+        }
+
+        public static CalculateResult Fail(string failureMessage)
+        {
+            return new CalculateResult(false, 0f, failureMessage);
         }
     }
 
