@@ -374,6 +374,7 @@ GameObject:
   - component: {fileID: 914624436}
   - component: {fileID: 914624437}
   - component: {fileID: 914624438}
+  - component: {fileID: 914624439}
   m_Layer: 0
   m_Name: WebRequestPractice
   m_TagString: Untagged
@@ -421,7 +422,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2120fe561aa5333489ec97e2dbc4844f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ImageRequestPractice
-  _url: https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png
+  _url: http://127.0.0.1:8000/images/gohome1
   _rawImage: {fileID: 435351317}
 --- !u!114 &914624438
 MonoBehaviour:
@@ -439,6 +440,19 @@ MonoBehaviour:
   _operation: add
   _number1: 1
   _number2: 2
+--- !u!114 &914624439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 914624434}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ac2573a99f4342468b89ecac75798ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Practice.RewardRequestPractice
+  _url: http://127.0.0.1:8000/tables/attendance_reward
 --- !u!1 &1465366133
 GameObject:
   m_ObjectHideFlags: 0
