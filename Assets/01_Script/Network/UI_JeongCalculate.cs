@@ -5,8 +5,8 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
-// 그려진 키패드를 눌러 두 수와 연산을 고르고, 서버에 계산을 맡겨 화면에 보여 주는 계산기
-public class UI_Calculate : MonoBehaviour
+// 정총무 그림 위의 키패드를 눌러 두 수와 연산을 고르고, 서버에 계산을 맡겨 화면에 보여 주는 계산기
+public class UI_JeongCalculate : MonoBehaviour
 {
     // 버튼 넷이 부를 연산. 이름을 소문자로 바꿔 주소의 경로로 쓴다
     public enum OperationType
