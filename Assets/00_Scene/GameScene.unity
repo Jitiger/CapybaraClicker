@@ -163,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd48254e7d60dfe40b9410949e75b6fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AttendanceManager
-  _rewardTable: {fileID: 11400000, guid: 314caf3436d7f3e43bb9db9f245d3c31, type: 2}
+  _rewardTableUrl: http://127.0.0.1:8000/tables/attendance
 --- !u!1 &82468320
 GameObject:
   m_ObjectHideFlags: 0
@@ -1162,6 +1162,8 @@ MonoBehaviour:
   _closeButton: {fileID: 812703370}
   _remainingText: {fileID: 812703371}
   _messageText: {fileID: 812703369}
+  _firstSlotAngle: 120
+  _pinAngle: 90
   _spinDuration: 3
   _spinTurns: 5
 --- !u!114 &812703369 stripped

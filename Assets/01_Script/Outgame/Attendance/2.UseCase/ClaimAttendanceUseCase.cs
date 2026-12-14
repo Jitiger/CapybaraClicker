@@ -3,9 +3,10 @@ public class ClaimAttendanceUseCase
 {
     public bool CanExecute()
     {
-        // 두 매니저가 모두 있고 오늘 받을 수 있을 때만 수령할 수 있다.
+        // 두 매니저가 모두 있고, 줄 보상을 알고, 오늘 받을 수 있을 때만 수령할 수 있다.
         return AttendanceManager.Instance != null
             && CurrencyManager.Instance != null
+            && AttendanceManager.Instance.IsRewardTableReady
             && AttendanceManager.Instance.CanClaim;
     }
 

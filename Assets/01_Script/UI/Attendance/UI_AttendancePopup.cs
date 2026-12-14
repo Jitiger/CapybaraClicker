@@ -38,9 +38,11 @@ public class UI_AttendancePopup : MonoBehaviour
         if (AttendanceManager.Instance != null)
         {
             AttendanceManager.Instance.OnAttendanceChanged += OnAttendanceChanged;
+            AttendanceManager.Instance.OnRewardTableLoaded += OnRewardTableLoaded;
         }
 
-        // 칸의 보상 글은 데이터 에셋의 값으로 덮어쓴다. 프리팹에 박힌 임시 글은 믿지 않는다.
+        // 칸의 보상 글은 서버에서 받은 표의 값으로 덮어쓴다. 프리팹에 박힌 임시 글은 믿지 않는다.
+        // 아직 못 받았으면 다 받은 뒤 OnRewardTableLoaded에서 채운다.
         SetRewardTexts();
 
         // 처음 열릴 때 지금 값으로 한 번 맞춘다.
@@ -63,6 +65,7 @@ public class UI_AttendancePopup : MonoBehaviour
         if (AttendanceManager.Instance != null)
         {
             AttendanceManager.Instance.OnAttendanceChanged -= OnAttendanceChanged;
+            AttendanceManager.Instance.OnRewardTableLoaded -= OnRewardTableLoaded;
         }
     }
 
@@ -116,10 +119,17 @@ public class UI_AttendancePopup : MonoBehaviour
         _messageText.text = canClaim ? ReadyMessage : ClaimedMessage;
     }
 
+    private void OnRewardTableLoaded()
+    {
+        // 서버에서 보상 표가 늦게 왔다. 보상 글을 채우고 수령 버튼도 다시 판정한다.
+        SetRewardTexts();
+        Refresh();
+    }
+
     private void SetRewardTexts()
     {
-        // 칸마다 자기 일차의 보상을 적는다.
-        if (AttendanceManager.Instance == null)
+        // 칸마다 자기 일차의 보상을 적는다. 표를 아직 못 받았으면 프리팹의 글을 그대로 둔다.
+        if (AttendanceManager.Instance == null || !AttendanceManager.Instance.IsRewardTableReady)
         {
             return;
         }

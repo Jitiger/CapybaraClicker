@@ -6,13 +6,18 @@ using UnityEngine.SceneManagement;
 // 출석 상태를 들고 저장하며, 오늘 날짜로 계산한 값을 화면에 내어 주는 싱글톤 클래스.
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
-    [SerializeField] private AttendanceRewardTableSO _rewardTable;
+    // 보상 표를 받아 올 게임 서버의 주소. 기획 에셋이 아니라 여기서 받는다.
+    [SerializeField] private string _rewardTableUrl = "http://127.0.0.1:8000/tables/attendance";
 
     private const string LoginSceneName = "LoginScene";
 
     private IAttendanceRepository _repository;
+    private IAttendanceRewardSource _rewardSource;
     private IDateProvider _dateProvider;
     private Attendance _attendance;
+
+    // 서버에서 받아 둔 보상 표. 다 받기 전에는 없다.
+    private AttendanceRewardTable _rewardTable;
 
     // 앱 복귀 때 달라졌는지 견주려고 들고 있는 직전의 "오늘 받을 수 있는가".
     private bool _lastCanClaim;
@@ -20,15 +25,11 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     // 출석 상태가 바뀔 때마다 바뀐 상태와 함께 호출되는 이벤트. RedDot과 출석 창이 함께 갱신된다.
     public event Action<IReadOnlyAttendance> OnAttendanceChanged;
 
+    // 서버에서 보상 표를 다 받았을 때 한 번 호출되는 이벤트. 출석 창이 이때 보상 글을 채운다.
+    public event Action OnRewardTableLoaded;
+
     protected override void OnAwake()
     {
-        // 보상 표가 규칙을 어겼으면 시작할 수 없다(ADR-2). 틀린 점은 모아 한 번에 알린다.
-        IReadOnlyList<string> problems = AttendanceRewardTableSO.Validate(_rewardTable);
-        if (problems.Count > 0)
-        {
-            throw new InvalidOperationException("AttendanceRewardTable이 규칙을 어겼습니다. " + string.Join(" ", problems));
-        }
-
         // 오늘 날짜는 기기 시계에서 읽는다(ADR-1).
         _dateProvider = new DeviceDateProvider();
 
@@ -46,6 +47,43 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         _repository = new PlayerPrefsAttendanceRepository(AccountManager.Instance.Email);
         _attendance = _repository.Load();
         _lastCanClaim = _attendance.CanClaim(_dateProvider.Today);
+
+        // 보상 표는 기획 에셋이 아니라 게임 서버의 CSV에서 받아 온다.
+        _rewardSource = new ServerAttendanceRewardSource(_rewardTableUrl);
+        LoadRewardTable();
+    }
+
+    // 서버에서 보상 표를 받아 둔다. 부른 쪽이 기다리지 않으므로 async void로 둔다.
+    private async void LoadRewardTable()
+    {
+        try
+        {
+            // 1. 서버에서 CSV를 받아 표로 읽는다. 받는 동안에도 화면은 멈추지 않는다.
+            AttendanceRewardTable table = await _rewardSource.LoadAsync();
+
+            // 2. 기다리는 사이에 매니저가 사라졌으면 더 할 일이 없다.
+            if (this == null)
+            {
+                return;
+            }
+
+            // 3. 표가 규칙을 어겼으면 쓰지 않는다(ADR-2). 틀린 점은 모아 한 번에 알린다.
+            IReadOnlyList<string> problems = AttendanceRewardTable.Validate(table);
+            if (problems.Count > 0)
+            {
+                Debug.LogError("출석 보상표가 규칙을 어겼습니다. " + string.Join(" ", problems));
+                return;
+            }
+
+            // 4. 다 받은 뒤에 한 번만 알린다. 출석 창은 이때 보상 글을 채운다.
+            _rewardTable = table;
+            OnRewardTableLoaded?.Invoke();
+        }
+        catch (Exception exception)
+        {
+            // 서버가 꺼져 있으면 보상을 줄 수 없다. 출석 창은 수령 버튼을 잠근 채로 열린다.
+            Debug.LogError($"출석 보상표를 받지 못해 출석 보상을 줄 수 없습니다. {exception.Message}");
+        }
     }
 
     // 지금 들고 있는 출석 상태. 읽기만 할 수 있다.
@@ -60,8 +98,17 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     // 체크로 보일 칸 수(0~7).
     public int CheckedCount => _attendance != null ? _attendance.GetCheckedCount(_dateProvider.Today) : 0;
 
+    // 서버에서 보상 표를 받아 쓸 수 있는 상태인가.
+    public bool IsRewardTableReady => _rewardTable != null;
+
     public Currency GetReward(int day)
     {
+        // 아직 표를 받지 못했으면 줄 보상을 알 수 없다. 물어보기 전에 IsRewardTableReady로 확인한다.
+        if (_rewardTable == null)
+        {
+            throw new InvalidOperationException("출석 보상표를 아직 받지 못했습니다.");
+        }
+
         // 이 일차의 보상을 표에서 읽어 준다.
         return _rewardTable.GetReward(day);
     }

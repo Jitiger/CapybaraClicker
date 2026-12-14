@@ -1,12 +1,15 @@
-using System;
-using UnityEngine;
-
 // 출석 한 칸의 보상 기획 값. 칸 번호는 표에서의 자리로 정하므로 여기에는 없다.
-[Serializable]
 public class AttendanceReward
 {
-    [SerializeField] private CurrencyType _type;
-    [SerializeField] private double _amount;
+    private readonly CurrencyType _type;
+    private readonly double _amount;
+
+    public AttendanceReward(CurrencyType type, double amount)
+    {
+        // 한 번 정해지면 바뀌지 않는다. 규칙 검사는 표가 맡는다.
+        _type = type;
+        _amount = amount;
+    }
 
     public CurrencyType Type => _type;
     public double Amount => _amount;
