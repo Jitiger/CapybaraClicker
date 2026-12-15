@@ -16,8 +16,8 @@ public class AccountManager : SingletonBehaviour<AccountManager>
         // 씬이 바뀌어도 파괴되지 않게 한다.
         DontDestroyOnLoad(gameObject);
 
-        // 인증 서비스를 만든다.
-        _authService = new LocalAuthService();
+        // 인증 서비스를 만든다. 계정은 이 기기가 아니라 게임 서버가 들고 있다.
+        _authService = new ServerAuthService();
     }
 
     public async Task<AuthResult> LogInAsync(Account account)
