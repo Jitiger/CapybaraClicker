@@ -6,7 +6,7 @@ public class RewardTableTest : MonoBehaviour
     private async void Start()
     {
         // 1. 서버에 보상표를 달라고 요청하고 응답을 기다린다.
-        ServerResponse response = await ServerApi.Get("/tables/attendance_reward");
+        ServerResponse response = await ServerApi.GetAsync("/tables/attendance_reward");
 
         // 2. 받지 못했으면 까닭을 남기고 끝낸다.
         if (!response.IsSuccess)
