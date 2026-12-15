@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,6 +9,9 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
     // 보상 표를 받아 올 게임 서버의 주소. 기획 에셋이 아니라 여기서 받는다.
     [SerializeField] private string _rewardTableUrl = "http://127.0.0.1:8000/tables/attendance";
+
+    // 서버가 보상 표를 주지 못할 때만 대신 쓰는 기획 값. 서버가 살아 있으면 쓰지 않는다.
+    [SerializeField] private AttendanceRewardTableSO _fallbackRewardTable;
 
     private const string LoginSceneName = "LoginScene";
 
@@ -56,33 +60,41 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     // 서버에서 보상 표를 받아 둔다. 부른 쪽이 기다리지 않으므로 async void로 둔다.
     private async void LoadRewardTable()
     {
+        // 1. 서버에서 받아 본다. 받지 못하면 기획 값으로 대신한다.
+        AttendanceRewardTable table = await FetchRewardTableAsync();
+
+        // 2. 기다리는 사이에 매니저가 사라졌으면 더 할 일이 없다.
+        if (this == null)
+        {
+            return;
+        }
+
+        // 3. 표가 규칙을 어겼으면 쓰지 않는다(ADR-2). 틀린 점은 모아 한 번에 알린다.
+        IReadOnlyList<string> problems = AttendanceRewardTable.Validate(table);
+        if (problems.Count > 0)
+        {
+            Debug.LogError("출석 보상표를 쓸 수 없어 출석 보상을 줄 수 없습니다. " + string.Join(" ", problems));
+            return;
+        }
+
+        // 4. 다 받은 뒤에 한 번만 알린다. 출석 창은 이때 보상 글을 채운다.
+        _rewardTable = table;
+        OnRewardTableLoaded?.Invoke();
+    }
+
+    // 서버에서 보상 표를 받아 돌려주고, 받지 못하면 기획 값으로 대신한다. 둘 다 없으면 null이다.
+    private async Task<AttendanceRewardTable> FetchRewardTableAsync()
+    {
         try
         {
-            // 1. 서버에서 CSV를 받아 표로 읽는다. 받는 동안에도 화면은 멈추지 않는다.
-            AttendanceRewardTable table = await _rewardSource.LoadAsync();
-
-            // 2. 기다리는 사이에 매니저가 사라졌으면 더 할 일이 없다.
-            if (this == null)
-            {
-                return;
-            }
-
-            // 3. 표가 규칙을 어겼으면 쓰지 않는다(ADR-2). 틀린 점은 모아 한 번에 알린다.
-            IReadOnlyList<string> problems = AttendanceRewardTable.Validate(table);
-            if (problems.Count > 0)
-            {
-                Debug.LogError("출석 보상표가 규칙을 어겼습니다. " + string.Join(" ", problems));
-                return;
-            }
-
-            // 4. 다 받은 뒤에 한 번만 알린다. 출석 창은 이때 보상 글을 채운다.
-            _rewardTable = table;
-            OnRewardTableLoaded?.Invoke();
+            // 서버가 살아 있으면 서버의 CSV가 유일한 기준이다.
+            return await _rewardSource.LoadAsync();
         }
         catch (Exception exception)
         {
-            // 서버가 꺼져 있으면 보상을 줄 수 없다. 출석 창은 수령 버튼을 잠근 채로 열린다.
-            Debug.LogError($"출석 보상표를 받지 못해 출석 보상을 줄 수 없습니다. {exception.Message}");
+            // 서버가 꺼졌거나 CSV가 깨졌다. 게임을 멈추지 않고 적어 둔 기획 값으로 간다.
+            Debug.LogWarning($"출석 보상표를 서버에서 받지 못해 기획 값을 씁니다: {exception.Message}");
+            return _fallbackRewardTable == null ? null : _fallbackRewardTable.ToTable();
         }
     }
 

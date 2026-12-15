@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 
 // 서버 CSV에서 읽은 출석 보상 표의 값과 검사 규칙을 확인하는 테스트.
 public class AttendanceRewardTableTests
 {
+    // 서버가 꺼졌을 때 대신 쓰는 기획 에셋의 자리.
+    private const string FallbackAssetPath = "Assets/07_Data/AttendanceRewardTable.asset";
+
     // 게임 서버의 tables/attendance_rewards.csv와 같은 내용.
     private const string ServerCsv =
         "day,type,amount\n" +
@@ -109,6 +113,25 @@ public class AttendanceRewardTableTests
 
         // 확인: 종류 때문에 걸려야 한다.
         Assert.That(AttendanceRewardTable.Validate(table), Has.Some.Contains("종류"));
+    }
+
+    [Test]
+    public void 서버가_꺼졌을_때_쓰는_기획_에셋은_서버_CSV와_같은_값이다()
+    {
+        // 준비: 대비책으로 쓰는 실제 기획 에셋을 읽는다.
+        AttendanceRewardTableSO fallback = AssetDatabase.LoadAssetAtPath<AttendanceRewardTableSO>(FallbackAssetPath);
+        Assert.That(fallback, Is.Not.Null, $"{FallbackAssetPath}를 찾지 못했습니다.");
+
+        // 실행: 기획 값과 서버 CSV를 각각 표로 바꾼다.
+        AttendanceRewardTable fromAsset = fallback.ToTable();
+        AttendanceRewardTable fromServer = ServerAttendanceRewardSource.Parse(ServerCsv);
+
+        // 확인: 대비책이 규칙을 지키고, 일곱 칸이 서버와 모두 같아야 한다.
+        Assert.That(AttendanceRewardTable.Validate(fromAsset), Is.Empty);
+        for (int day = 1; day <= Attendance.DayCount; day++)
+        {
+            Assert.That(fromAsset.GetReward(day), Is.EqualTo(fromServer.GetReward(day)), $"{day}일차가 서버와 다릅니다.");
+        }
     }
 
     [Test]
