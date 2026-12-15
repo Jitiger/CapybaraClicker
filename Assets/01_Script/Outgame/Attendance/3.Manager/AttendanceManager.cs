@@ -60,8 +60,8 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     // 서버에서 보상 표를 받아 둔다. 부른 쪽이 기다리지 않으므로 async void로 둔다.
     private async void LoadRewardTable()
     {
-        // 1. 서버에서 받아 본다. 받지 못하면 기획 값으로 대신한다.
-        AttendanceRewardTable table = await FetchRewardTableAsync();
+        // 1. 서버에서 받아 본다. 받지 못했거나 내용이 규칙을 어겼으면 null이 온다.
+        AttendanceRewardTable table = await LoadFromServerAsync();
 
         // 2. 기다리는 사이에 매니저가 사라졌으면 더 할 일이 없다.
         if (this == null)
@@ -69,7 +69,13 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
             return;
         }
 
-        // 3. 표가 규칙을 어겼으면 쓰지 않는다(ADR-2). 틀린 점은 모아 한 번에 알린다.
+        // 3. 서버를 쓸 수 없으면 적어 둔 기획 값으로 간다.
+        if (table == null)
+        {
+            table = _fallbackRewardTable == null ? null : _fallbackRewardTable.ToTable();
+        }
+
+        // 4. 기획 값마저 규칙을 어겼으면 보상을 줄 수 없다(ADR-2). 틀린 점은 모아 한 번에 알린다.
         IReadOnlyList<string> problems = AttendanceRewardTable.Validate(table);
         if (problems.Count > 0)
         {
@@ -77,25 +83,37 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
             return;
         }
 
-        // 4. 다 받은 뒤에 한 번만 알린다. 출석 창은 이때 보상 글을 채운다.
+        // 5. 다 받은 뒤에 한 번만 알린다. 출석 창은 이때 보상 글을 채운다.
         _rewardTable = table;
         OnRewardTableLoaded?.Invoke();
     }
 
-    // 서버에서 보상 표를 받아 돌려주고, 받지 못하면 기획 값으로 대신한다. 둘 다 없으면 null이다.
-    private async Task<AttendanceRewardTable> FetchRewardTableAsync()
+    // 서버에서 보상 표를 받아 검사까지 마치고 돌려준다. 쓸 수 없으면 까닭을 남기고 null을 준다.
+    private async Task<AttendanceRewardTable> LoadFromServerAsync()
     {
+        AttendanceRewardTable table;
+
         try
         {
             // 서버가 살아 있으면 서버의 CSV가 유일한 기준이다.
-            return await _rewardSource.LoadAsync();
+            table = await _rewardSource.LoadAsync();
         }
         catch (Exception exception)
         {
-            // 서버가 꺼졌거나 CSV가 깨졌다. 게임을 멈추지 않고 적어 둔 기획 값으로 간다.
+            // 서버가 꺼졌거나 CSV가 깨졌다. 게임을 멈추지 않고 기획 값으로 간다.
             Debug.LogWarning($"출석 보상표를 서버에서 받지 못해 기획 값을 씁니다: {exception.Message}");
-            return _fallbackRewardTable == null ? null : _fallbackRewardTable.ToTable();
+            return null;
         }
+
+        // 서버가 답은 했어도 내용이 규칙을 어길 수 있다. 이때도 기획 값으로 간다.
+        IReadOnlyList<string> problems = AttendanceRewardTable.Validate(table);
+        if (problems.Count > 0)
+        {
+            Debug.LogWarning("서버가 보낸 출석 보상표가 규칙을 어겨 기획 값을 씁니다. " + string.Join(" ", problems));
+            return null;
+        }
+
+        return table;
     }
 
     // 지금 들고 있는 출석 상태. 읽기만 할 수 있다.
