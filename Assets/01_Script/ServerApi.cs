@@ -5,8 +5,8 @@ using UnityEngine.Networking;
 // 게임 API 서버에 요청을 보내고 응답(ServerResponse)을 돌려주는 클래스
 public static class ServerApi
 {
-    // 서버의 주소. 경로가 "/"로 시작하므로 끝에 "/"를 붙이지 않는다
-    private const string BaseUrl = "http://localhost:5000";
+    // 내 컴퓨터에서 켠 게임 서버의 주소. 경로가 "/"로 시작하므로 끝에 "/"를 붙이지 않는다
+    private const string BaseUrl = "http://127.0.0.1:8000";
 
     public static async Task<ServerResponse> Get(string path)
     {

@@ -15,11 +15,8 @@ public class RewardTableTest : MonoBehaviour
             return;
         }
 
-        // 3. JsonUtility는 맨 바깥이 목록인 JSON을 읽지 못하므로 {"rewards": …}로 감싼다.
-        string json = $"{{\"rewards\":{response.Body}}}";
-
-        // 4. 받은 JSON을 C# 객체로 바꾼다.
-        AttendanceRewardTableDTO table = JsonUtility.FromJson<AttendanceRewardTableDTO>(json);
+        // 3. 서버가 rewards라는 이름을 붙여 보내므로 받은 본문을 그대로 읽는다.
+        AttendanceRewardTableDTO table = JsonUtility.FromJson<AttendanceRewardTableDTO>(response.Body);
 
         // 5. 보상을 한 줄씩 찍는다.
         foreach (AttendanceRewardDTO reward in table.rewards)

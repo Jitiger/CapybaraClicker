@@ -30,8 +30,8 @@ namespace Practice
                 yield break;
             }
 
-            // JsonUtility는 맨 바깥이 목록인 JSON을 읽지 못하므로 {"rewards": …}로 감싼다
-            string json = $"{{\"rewards\":{request.downloadHandler.text}}}";
+            // 서버가 rewards라는 이름을 붙여 보내므로 받은 그대로 읽는다
+            string json = request.downloadHandler.text;
 
             // 받은 JSON을 C# 객체로 바꾼다
             AttendanceRewardTable table = JsonUtility.FromJson<AttendanceRewardTable>(json);
