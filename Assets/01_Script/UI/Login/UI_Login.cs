@@ -25,6 +25,9 @@ public class UI_Login : MonoBehaviour
     // 게임 씬을 불러오는 중이면 true다.
     private bool _isLoading;
 
+    // 가입·로그인의 답을 기다리는 중이면 true다. 기다리는 동안 버튼을 또 누를 수 없게 한다.
+    private bool _isAuthenticating;
+
     private void Start()
     {
         // 처음에는 안내 글을 비우고 로그인 화면만 보인다.
@@ -41,39 +44,57 @@ public class UI_Login : MonoBehaviour
         _loginButton.onClick.RemoveListener(OnLoginButtonClicked);
     }
 
-    private void OnLoginButtonClicked()
+    // 버튼이 부르는 메서드라 async void로 둔다.
+    private async void OnLoginButtonClicked()
     {
-        // 이미 게임 씬을 불러오는 중이면 다시 하지 않는다.
-        if (_isLoading)
+        // 1. 이미 답을 기다리는 중이거나 게임 씬을 불러오는 중이면 다시 하지 않는다.
+        if (_isAuthenticating || _isLoading)
         {
             return;
         }
 
-        // 두 칸의 글자로 가입 또는 로그인을 맡긴다.
-        // 이메일이나 비밀번호가 규칙을 어기면 Account가 예외를 던지므로, 그 안내문을 그대로 보인다.
-        AuthResult result;
+        // 2. 답이 올 때까지 버튼을 잠근다.
+        _isAuthenticating = true;
+        _loginButton.interactable = false;
+
         try
         {
-            result = _logInOrRegisterUseCase.Execute(_emailInput.text, _passwordInput.text);
+            // 3. 두 칸의 글자로 가입 또는 로그인을 맡기고 답을 기다린다.
+            AuthResult result = await _logInOrRegisterUseCase.ExecuteAsync(_emailInput.text, _passwordInput.text);
+
+            // 4. 기다리는 사이에 화면이 사라졌으면 더 할 일이 없다.
+            if (this == null)
+            {
+                return;
+            }
+
+            // 5. 실패하면 이유를 안내 글에 보인다.
+            if (!result.IsSuccess)
+            {
+                SetMessage(GetFailMessage(result.FailReason));
+                return;
+            }
+
+            // 6. 성공하면 안내 글과 Console에 남기고 게임 씬을 연다.
+            string message = $"로그인 성공! {AccountManager.Instance.Email}";
+            SetMessage(message);
+            Debug.Log(message);
+            StartCoroutine(LoadGameSceneRoutine());
         }
         catch (ArgumentException exception)
         {
+            // 7. 이메일이나 비밀번호가 규칙을 어기면 Account가 예외를 던진다. 그 안내문을 그대로 보인다.
             SetMessage(GetRuleMessage(exception));
-            return;
         }
-
-        // 실패하면 이유를 안내 글에 보인다.
-        if (!result.IsSuccess)
+        finally
         {
-            SetMessage(GetFailMessage(result.FailReason));
-            return;
+            // 8. 게임 씬을 여는 중이 아니면 버튼을 다시 열어 준다.
+            _isAuthenticating = false;
+            if (this != null && !_isLoading)
+            {
+                _loginButton.interactable = true;
+            }
         }
-
-        // 성공하면 안내 글과 Console에 남기고 게임 씬을 연다.
-        string message = $"로그인 성공! {AccountManager.Instance.Email}";
-        SetMessage(message);
-        Debug.Log(message);
-        StartCoroutine(LoadGameSceneRoutine());
     }
 
     private IEnumerator LoadGameSceneRoutine()
