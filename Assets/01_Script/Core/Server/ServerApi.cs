@@ -23,8 +23,9 @@ public static class ServerApi
             }
             catch (UnityWebRequestException exception)
             {
-                // UniTask는 404 같은 오류 응답을 받으면 예외를 던진다
-                Debug.LogError($"서버 요청에 실패했습니다: {path}, {exception.Error}");
+                // UniTask는 404 같은 오류 응답을 받으면 예외를 던진다.
+                // 400·401처럼 뜻이 있는 답도 있으므로 오류가 아니라 경고로 남기고, 판단은 부른 쪽에 맡긴다
+                Debug.LogWarning($"서버가 요청을 처리하지 못했습니다: {path}, {exception.Error}");
             }
 
             // 성공이든 실패든 상태 코드와 본문을 돌려준다. 서버에 닿지 못했으면 상태 코드가 0이다
@@ -61,7 +62,8 @@ public static class ServerApi
             }
             catch (UnityWebRequestException exception)
             {
-                Debug.LogError($"서버 요청에 실패했습니다: {path}, {exception.Error}");
+                // 위와 같다. 400·401처럼 뜻이 있는 답도 있으므로 경고로 남기고 판단은 부른 쪽에 맡긴다
+                Debug.LogWarning($"서버가 요청을 처리하지 못했습니다: {path}, {exception.Error}");
             }
 
             // 성공이든 실패든 상태 코드와 본문을 돌려준다
