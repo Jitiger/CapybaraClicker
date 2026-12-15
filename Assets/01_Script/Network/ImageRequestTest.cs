@@ -4,7 +4,7 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 
 // 인터넷 주소에서 이미지를 받아 화면에 띄우는 연습 스크립트
-public class ImageRequestPractice : MonoBehaviour
+public class ImageRequestTest : MonoBehaviour
 {
     [SerializeField] private string _url = "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png";
     [SerializeField] private RawImage _rawImage;

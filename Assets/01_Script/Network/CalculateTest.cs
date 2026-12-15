@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 
 // 서버의 사칙연산 API에 두 수를 쿼리 매개변수로 보내는 연습 스크립트
-public class CalcRequestPractice : MonoBehaviour
+public class CalculateTest : MonoBehaviour
 {
     [SerializeField] private string _baseUrl = "http://127.0.0.1:8000";
     [SerializeField] private string _operation = "add";
