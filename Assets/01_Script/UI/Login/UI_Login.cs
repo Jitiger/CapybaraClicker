@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -20,6 +21,10 @@ public class UI_Login : MonoBehaviour
     [SerializeField] private Slider _progressSlider;
     [SerializeField] private TextMeshProUGUI _progressText;
 
+    [SerializeField] private GameObject _restartPanel;
+    [SerializeField] private TextMeshProUGUI _restartMessageText;
+    [SerializeField] private Button _restartButton;
+
     private readonly LogInOrRegisterUseCase _logInOrRegisterUseCase = new LogInOrRegisterUseCase();
 
     // 게임 씬을 불러오는 중이면 true다.
@@ -28,20 +33,26 @@ public class UI_Login : MonoBehaviour
     // 가입·로그인의 답을 기다리는 중이면 true다. 기다리는 동안 버튼을 또 누를 수 없게 한다.
     private bool _isAuthenticating;
 
+    // 진행 데이터를 끝내 받지 못해 다시 시작해야 하면 true다. 이때는 입력을 다시 열어 주지 않는다.
+    private bool _isRestartRequired;
+
     private void Start()
     {
-        // 처음에는 안내 글을 비우고 로그인 화면만 보인다.
+        // 처음에는 안내 글을 비우고 로그인 화면만 보인다. 다시 시작 안내 팝업은 꺼 둔다.
         SetMessage(string.Empty);
         SetPanels(showLoading: false);
+        _restartPanel.SetActive(false);
 
-        // 로그인 버튼 클릭을 구독한다.
+        // 로그인 버튼과 다시 시작 버튼의 클릭을 구독한다.
         _loginButton.onClick.AddListener(OnLoginButtonClicked);
+        _restartButton.onClick.AddListener(OnRestartButtonClicked);
     }
 
     private void OnDestroy()
     {
-        // 로그인 버튼 클릭 구독을 해제한다.
+        // 두 버튼의 클릭 구독을 해제한다.
         _loginButton.onClick.RemoveListener(OnLoginButtonClicked);
+        _restartButton.onClick.RemoveListener(OnRestartButtonClicked);
     }
 
     // 버튼이 부르는 메서드라 async void로 둔다.
@@ -53,9 +64,9 @@ public class UI_Login : MonoBehaviour
             return;
         }
 
-        // 2. 답이 올 때까지 버튼을 잠근다.
+        // 2. 답이 올 때까지 두 입력 칸과 버튼을 모두 잠가 다른 것을 누르지 못하게 한다.
         _isAuthenticating = true;
-        _loginButton.interactable = false;
+        SetInputInteractable(false);
 
         try
         {
@@ -75,26 +86,103 @@ public class UI_Login : MonoBehaviour
                 return;
             }
 
-            // 6. 성공하면 안내 글과 Console에 남기고 게임 씬을 연다.
+            // 6. 성공하면 안내 글과 Console에 남긴다.
             string message = $"로그인 성공! {AccountManager.Instance.Email}";
             SetMessage(message);
             Debug.Log(message);
+
+            // 7. 게임 씬을 열기 전에 진행 데이터를 받는다. GameScene의 두 매니저가 Awake에서 바로 읽기 때문이다.
+            if (!await TryLoadPlayerDataAsync())
+            {
+                return;
+            }
+
+            // 8. 진행 데이터를 다 받았으면 게임 씬을 연다.
             StartCoroutine(LoadGameSceneRoutine());
         }
         catch (ArgumentException exception)
         {
-            // 7. 이메일이나 비밀번호가 규칙을 어기면 Account가 예외를 던진다. 그 안내문을 그대로 보인다.
+            // 9. 이메일이나 비밀번호가 규칙을 어기면 Account가 예외를 던진다. 그 안내문을 그대로 보인다.
             SetMessage(GetRuleMessage(exception));
         }
         finally
         {
-            // 8. 게임 씬을 여는 중이 아니면 버튼을 다시 열어 준다.
+            // 10. 게임 씬을 여는 중도, 다시 시작해야 하는 것도 아니면 입력을 다시 열어 준다.
             _isAuthenticating = false;
-            if (this != null && !_isLoading)
+            if (this != null && !_isLoading && !_isRestartRequired)
             {
-                _loginButton.interactable = true;
+                SetInputInteractable(true);
             }
         }
+    }
+
+    // 진행 데이터를 받는다. 받았으면 true를, 끝내 받지 못해 안내 팝업을 띄웠으면 false를 돌려준다.
+    private async Task<bool> TryLoadPlayerDataAsync()
+    {
+        // 1. 진행 데이터를 들고 있을 매니저가 씬에 없으면 게임을 시작할 수 없다.
+        if (PlayerDataManager.Instance == null)
+        {
+            Debug.LogWarning("PlayerDataManager가 씬에 없어 진행 데이터를 받을 수 없습니다.");
+            ShowRestartPopup("진행 데이터를 불러오지 못했습니다.\n게임을 다시 시작해 주세요.");
+            return false;
+        }
+
+        // 2. 받는 동안 기다리는 중임을 알린다. 입력과 버튼은 이미 잠겨 있다.
+        SetMessage("진행 데이터를 불러오는 중...");
+
+        try
+        {
+            // 3. 매니저가 정해진 횟수만큼 다시 해 본다.
+            await PlayerDataManager.Instance.LoadAsync();
+        }
+        catch (InvalidOperationException exception)
+        {
+            // 4. 끝까지 실패하면 게임을 다시 시작하라고 안내한다.
+            Debug.LogWarning(exception.Message);
+            if (this != null)
+            {
+                ShowRestartPopup("진행 데이터를 불러오지 못했습니다.\n게임을 다시 시작해 주세요.");
+            }
+
+            return false;
+        }
+
+        // 5. 기다리는 사이에 화면이 사라졌으면 더 할 일이 없다.
+        return this != null;
+    }
+
+    private void ShowRestartPopup(string message)
+    {
+        // 다시 시작할 때까지 입력과 버튼을 잠가 둔다.
+        _isRestartRequired = true;
+        SetInputInteractable(false);
+
+        // 로그인 화면과 로딩 화면을 모두 내려 안내 팝업만 남긴다.
+        _loginPanel.SetActive(false);
+        _loadingPanel.SetActive(false);
+
+        // 안내 글을 넣고 팝업을 보인다.
+        _restartMessageText.text = message;
+        _restartPanel.SetActive(true);
+    }
+
+    private void OnRestartButtonClicked()
+    {
+        // 들고 있던 로그인 정보를 비우고 로그인 화면을 처음부터 다시 연다.
+        if (AccountManager.Instance != null)
+        {
+            AccountManager.Instance.LogOut();
+        }
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    private void SetInputInteractable(bool interactable)
+    {
+        // 기다리는 동안 다른 것을 누르지 못하도록 두 입력 칸과 로그인 버튼을 함께 잠그고 연다.
+        _emailInput.interactable = interactable;
+        _passwordInput.interactable = interactable;
+        _loginButton.interactable = interactable;
     }
 
     private IEnumerator LoadGameSceneRoutine()
