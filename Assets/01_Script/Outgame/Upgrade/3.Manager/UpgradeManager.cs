@@ -28,8 +28,17 @@ public class UpgradeManager : SingletonBehaviour<UpgradeManager>
             return;
         }
 
-        // 로그인한 계정의 저장소를 만들고 테이블의 줄마다 업그레이드를 만든다.
-        _repository = new PlayerPrefsUpgradeRepository(AccountManager.Instance.Email);
+        // 진행 데이터를 받아 둔 통합 저장소가 없으면 레벨을 읽을 수 없다. 경고를 남기고 로그인 씬을 연다.
+        if (PlayerDataManager.Instance == null || !PlayerDataManager.Instance.IsLoaded)
+        {
+            Debug.LogWarning("진행 데이터를 받아 두지 않아 LoginScene을 엽니다. (UpgradeManager)");
+            CreateUpgrades();
+            SceneManager.LoadScene(LoginSceneName);
+            return;
+        }
+
+        // 재화와 함께 쓰는 통합 저장소에서 저장된 레벨을 읽어 테이블의 줄마다 업그레이드를 만든다.
+        _repository = PlayerDataManager.Instance.UpgradeRepository;
         CreateUpgrades();
     }
 

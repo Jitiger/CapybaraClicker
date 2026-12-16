@@ -25,8 +25,17 @@ public class CurrencyManager : SingletonBehaviour<CurrencyManager>
             return;
         }
 
-        // 로그인한 계정의 저장소를 만들고 저장된 잔액을 불러온다.
-        _repository = new PlayerPrefsCurrencyRepository(AccountManager.Instance.Email);
+        // 진행 데이터를 받아 둔 통합 저장소가 없으면 잔액을 읽을 수 없다. 경고를 남기고 로그인 씬을 연다.
+        if (PlayerDataManager.Instance == null || !PlayerDataManager.Instance.IsLoaded)
+        {
+            Debug.LogWarning("진행 데이터를 받아 두지 않아 LoginScene을 엽니다. (CurrencyManager)");
+            FillZero();
+            SceneManager.LoadScene(LoginSceneName);
+            return;
+        }
+
+        // 업그레이드와 함께 쓰는 통합 저장소에서 저장된 잔액을 불러온다.
+        _repository = PlayerDataManager.Instance.CurrencyRepository;
         LoadBalances();
     }
 
