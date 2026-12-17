@@ -33,17 +33,21 @@ public class ServerPlayerDataRepository : ICurrencyRepository, IUpgradeRepositor
     // 보내 놓고 답을 기다리는 중이면 true다. 그동안 또 보내지 않는다.
     private bool _isSending;
 
-    public ServerPlayerDataRepository(PlayerDataSaveMode saveMode, float saveIntervalSeconds)
+    // 로그인할 때 받은 토큰. 서버는 이 토큰을 보고 누구의 진행 데이터인지 가려낸다.
+    private readonly string _accessToken;
+
+    public ServerPlayerDataRepository(PlayerDataSaveMode saveMode, float saveIntervalSeconds, string accessToken)
     {
         _saveMode = saveMode;
         _saveIntervalSeconds = saveIntervalSeconds;
+        _accessToken = accessToken;
     }
 
     // 서버에 저장해 둔 진행 데이터를 통째로 받아 들고 있는다.
     public async UniTask LoadAsync()
     {
         // 1. 진행 데이터를 읽는다.
-        ServerResponse response = await ServerApi.GetAsync(PlayerPath);
+        ServerResponse response = await ServerApi.GetAsync(PlayerPath, _accessToken);
 
         // 2. 불러오기에 실패하면 게임을 시작하지 않는다. 빈 데이터로 시작하면 다음 저장 때 서버의 데이터를 덮어쓴다.
         if (!response.IsSuccess)
@@ -188,7 +192,7 @@ public class ServerPlayerDataRepository : ICurrencyRepository, IUpgradeRepositor
         {
             // 들고 있는 진행 데이터를 통째로 보낸다.
             string json = JsonConvert.SerializeObject(_data);
-            ServerResponse response = await ServerApi.PostAsync(PlayerPath, json);
+            ServerResponse response = await ServerApi.PostAsync(PlayerPath, json, _accessToken);
 
             // 저장하지 못했으면 경고를 남기고 다음 차례에 다시 보내도록 표시해 둔다.
             if (!response.IsSuccess)

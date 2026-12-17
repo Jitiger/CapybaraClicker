@@ -36,7 +36,8 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     }
 
     // 진행 데이터를 받아 저장소를 만든다. 실패하면 정해진 횟수만큼 다시 해 보고, 그래도 안 되면 예외를 던진다.
-    public async UniTask LoadAsync()
+    // 토큰은 로그인한 화면이 넘겨준다. 매니저끼리 서로 부르지 않기 위해서다.
+    public async UniTask LoadAsync(string accessToken)
     {
         Exception lastFailure = null;
 
@@ -45,7 +46,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
             try
             {
                 // 1. 새 저장소를 만들어 진행 데이터를 받는다. 다 받은 뒤에야 바깥에 내보낸다.
-                ServerPlayerDataRepository repository = new ServerPlayerDataRepository(_saveMode, _saveIntervalSeconds);
+                ServerPlayerDataRepository repository = new ServerPlayerDataRepository(_saveMode, _saveIntervalSeconds, accessToken);
                 await repository.LoadAsync();
                 _repository = repository;
                 return;

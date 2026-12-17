@@ -29,10 +29,11 @@ public class ServerAuthService : IAuthService
         // 서버에 가입을 맡기고 답이 올 때까지 기다린다.
         ServerResponse response = await ServerApi.PostAsync(RegisterPath, json);
 
-        // 200번대면 가입에 성공한 것이다.
+        // 200번대면 가입에 성공한 것이다. 서버가 함께 보낸 이메일과 토큰을 꺼내 담는다.
         if (response.IsSuccess)
         {
-            return new AuthResult(true, null);
+            LoginResponse body = JsonUtility.FromJson<LoginResponse>(response.Body);
+            return new AuthResult(true, null, body.email, body.access_token);
         }
 
         // 서버는 이미 가입한 이메일에 400을 돌려준다.
@@ -60,10 +61,11 @@ public class ServerAuthService : IAuthService
         // 서버에 로그인을 맡기고 답이 올 때까지 기다린다.
         ServerResponse response = await ServerApi.PostAsync(LogInPath, json);
 
-        // 200번대면 로그인에 성공한 것이다.
+        // 200번대면 로그인에 성공한 것이다. 서버가 함께 보낸 이메일과 토큰을 꺼내 담는다.
         if (response.IsSuccess)
         {
-            return new AuthResult(true, null);
+            LoginResponse body = JsonUtility.FromJson<LoginResponse>(response.Body);
+            return new AuthResult(true, null, body.email, body.access_token);
         }
 
         // 서버는 없는 이메일과 틀린 비밀번호를 가리지 않고 401로 답한다.

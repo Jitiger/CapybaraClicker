@@ -133,7 +133,7 @@ public class UI_Login : MonoBehaviour
         try
         {
             // 3. 매니저가 정해진 횟수만큼 다시 해 본다.
-            await PlayerDataManager.Instance.LoadAsync();
+            await PlayerDataManager.Instance.LoadAsync(AccountManager.Instance.AccessToken);
         }
         catch (InvalidOperationException exception)
         {
