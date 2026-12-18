@@ -9,4 +9,7 @@ public enum AuthFailReason
 
     // 비밀번호가 맞지 않는다.
     WrongPassword,
+
+    // 가입은 되었지만 메일로 온 링크를 아직 누르지 않아 로그인할 수 없다.
+    EmailNotConfirmed,
 }

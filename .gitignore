@@ -111,3 +111,7 @@ Tools/Lint/obj/
 
 # Archify 구조 그림
 .archify/
+
+# NuGetForUnity가 받아 오는 DLL (Assets/packages.config로 복원한다)
+/[Aa]ssets/[Pp]ackages/
+/[Aa]ssets/[Pp]ackages.meta

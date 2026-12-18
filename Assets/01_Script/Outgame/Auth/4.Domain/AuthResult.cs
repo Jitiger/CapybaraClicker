@@ -9,14 +9,14 @@ public class AuthResult
     // 로그인한 계정의 이메일. 실패하면 null이다.
     public string Email { get; }
 
-    // 서버가 로그인에 성공했을 때 발급한 열쇠. 뒤이은 요청의 Authorization 헤더에 넣는다. 실패하면 null이다.
-    public string AccessToken { get; }
+    // 로그인한 계정을 서버가 가리키는 식별자. 진행 데이터가 누구 것인지 가릴 때 쓴다. 실패하면 null이다.
+    public string UserId { get; }
 
-    public AuthResult(bool isSuccess, AuthFailReason? failReason, string email = null, string accessToken = null)
+    public AuthResult(bool isSuccess, AuthFailReason? failReason, string email = null, string userId = null)
     {
         IsSuccess = isSuccess;
         FailReason = failReason;
         Email = email;
-        AccessToken = accessToken;
+        UserId = userId;
     }
 }

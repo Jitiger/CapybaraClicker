@@ -133,7 +133,7 @@ public class UI_Login : MonoBehaviour
         try
         {
             // 3. 매니저가 정해진 횟수만큼 다시 해 본다.
-            await PlayerDataManager.Instance.LoadAsync(AccountManager.Instance.AccessToken);
+            await PlayerDataManager.Instance.LoadAsync(AccountManager.Instance.UserId);
         }
         catch (InvalidOperationException exception)
         {
@@ -249,6 +249,8 @@ public class UI_Login : MonoBehaviour
                 return "가입되지 않은 계정입니다.";
             case AuthFailReason.WrongPassword:
                 return "비밀번호가 맞지 않습니다.";
+            case AuthFailReason.EmailNotConfirmed:
+                return "가입했습니다. 메일함에서 인증 링크를 누른 뒤\n다시 로그인해 주세요.";
             default:
                 return "로그인하지 못했습니다.";
         }

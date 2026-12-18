@@ -2,7 +2,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
-// 로그인한 뒤 서버에서 진행 데이터를 받아 두고, 재화·업그레이드 매니저가 함께 쓸 저장소 하나를 들고 있는 싱글톤 클래스.
+// 로그인한 뒤 Supabase에서 진행 데이터를 받아 두고, 재화·업그레이드 매니저가 함께 쓸 저장소 하나를 들고 있는 싱글톤 클래스.
 // 씬이 바뀌어도 남아 있어야 하므로 LoginScene의 루트에 둔다.
 public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
 {
@@ -18,7 +18,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     [SerializeField] private float _retryDelaySeconds = 1f;
 
     // 재화와 업그레이드를 함께 저장하는 저장소. 불러오기에 성공해야 만들어진다.
-    private ServerPlayerDataRepository _repository;
+    private IPlayerDataRepository _repository;
 
     // 재화 매니저가 쓸 저장소. 재화 쪽 약속으로만 내보낸다.
     public ICurrencyRepository CurrencyRepository => _repository;
@@ -36,8 +36,8 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
     }
 
     // 진행 데이터를 받아 저장소를 만든다. 실패하면 정해진 횟수만큼 다시 해 보고, 그래도 안 되면 예외를 던진다.
-    // 토큰은 로그인한 화면이 넘겨준다. 매니저끼리 서로 부르지 않기 위해서다.
-    public async UniTask LoadAsync(string accessToken)
+    // 식별자는 로그인한 화면이 넘겨준다. 매니저끼리 서로 부르지 않기 위해서다.
+    public async UniTask LoadAsync(string userId)
     {
         Exception lastFailure = null;
 
@@ -46,7 +46,7 @@ public class PlayerDataManager : SingletonBehaviour<PlayerDataManager>
             try
             {
                 // 1. 새 저장소를 만들어 진행 데이터를 받는다. 다 받은 뒤에야 바깥에 내보낸다.
-                ServerPlayerDataRepository repository = new ServerPlayerDataRepository(_saveMode, _saveIntervalSeconds, accessToken);
+                IPlayerDataRepository repository = new SupabasePlayerDataRepository(_saveMode, _saveIntervalSeconds, userId);
                 await repository.LoadAsync();
                 _repository = repository;
                 return;
