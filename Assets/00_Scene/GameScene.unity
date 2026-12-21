@@ -163,7 +163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd48254e7d60dfe40b9410949e75b6fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AttendanceManager
-  _rewardTableUrl: http://127.0.0.1:8000/tables/attendance
+  _rewardTableUrl: https://capybara-server-ttzs.onrender.com/tables/attendance
   _fallbackRewardTable: {fileID: 11400000, guid: 314caf3436d7f3e43bb9db9f245d3c31, type: 2}
 --- !u!1 &82468320
 GameObject:

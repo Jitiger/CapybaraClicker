@@ -6,8 +6,8 @@ using UnityEngine.Networking;
 // 게임 서버에 요청을 보내고 응답을 돌려주는 정적 클래스. 서버를 부르는 코드는 모두 이곳을 거친다
 public static class ServerApi
 {
-    // 내 컴퓨터에서 켠 게임 서버의 주소
-    private const string BaseUrl = "http://127.0.0.1:8000";
+    // 배포한 게임 서버(Render) 주소. 끝에 /를 붙이지 않는다. 내 컴퓨터의 서버로 실습할 때만 http://127.0.0.1:8000으로 되돌린다
+    private const string BaseUrl = "https://capybara-server-ttzs.onrender.com";
 
     // GetAsync("/tables/attendance_reward")
     // GetAsync("/calculate/add?number1=1&number2=2")

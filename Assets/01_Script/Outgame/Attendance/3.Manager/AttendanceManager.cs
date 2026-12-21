@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 {
     // 보상 표를 받아 올 게임 서버의 주소. 기획 에셋이 아니라 여기서 받는다.
-    [SerializeField] private string _rewardTableUrl = "http://127.0.0.1:8000/tables/attendance";
+    [SerializeField] private string _rewardTableUrl = "https://capybara-server-ttzs.onrender.com/tables/attendance";
 
     // 서버가 보상 표를 주지 못할 때만 대신 쓰는 기획 값. 서버가 살아 있으면 쓰지 않는다.
     [SerializeField] private AttendanceRewardTableSO _fallbackRewardTable;
