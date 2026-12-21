@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Supabase;
+using Supabase.Postgrest.Models;
 using UnityEngine;
 
 // Supabase 클라이언트를 한 번만 만들어 두고 필요한 곳에 내주는 정적 클래스.
@@ -48,6 +51,21 @@ public static class SupabaseClientProvider
         // 3. 준비를 시작하고 그 작업을 들고 있는다.
         _preparing = CreateAsync();
         return _preparing;
+    }
+
+    // T 표의 모든 행을 읽어 온다. 표 이름은 T에 붙인 [Table]로 정해진다.
+    // 예: List<NoticeDTO> notices = await SupabaseClientProvider.GetAllAsync<NoticeDTO>(token);
+    public static async Task<List<T>> GetAllAsync<T>(CancellationToken cancellationToken = default)
+        where T : BaseModel, new()
+    {
+        // 1. 만들어 둔 클라이언트를 받는다. 처음이면 여기서 만든다.
+        Client client = await PrepareAsync();
+
+        // 2. T 표의 모든 행을 읽는다.
+        var response = await client.From<T>().Get(cancellationToken);
+
+        // 3. 읽은 행들을 돌려준다.
+        return response.Models;
     }
 
     private static async Task<Client> CreateAsync()
