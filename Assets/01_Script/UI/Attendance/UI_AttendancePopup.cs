@@ -17,6 +17,12 @@ public class UI_AttendancePopup : MonoBehaviour
     // 오늘 이미 받았을 때 보여 주는 문구.
     private const string ClaimedMessage = "오늘 보상을 받았어요. 내일 또 오세요!";
 
+    // 서버 시각을 받는 중일 때 보여 주는 문구.
+    private const string SyncingMessage = "서버 시간을 확인하고 있어요.";
+
+    // 서버 시각을 받지 못했을 때 보여 주는 문구.
+    private const string SyncFailedMessage = "서버 시간을 확인하지 못해 보상을 받을 수 없어요.";
+
     private readonly ClaimAttendanceUseCase _claimUseCase = new ClaimAttendanceUseCase();
 
     // Start가 끝나기 전에는 갱신하지 않으려고 둔 표시.
@@ -115,8 +121,26 @@ public class UI_AttendancePopup : MonoBehaviour
         bool canClaim = _claimUseCase.CanExecute();
         _claimButton.interactable = canClaim;
 
-        // 문구도 같은 때에 함께 바꾼다.
-        _messageText.text = canClaim ? ReadyMessage : ClaimedMessage;
+        // 문구도 같은 때에 함께 바꾼다. 서버 시각을 아직 모르면 그 이유를 먼저 보여 준다.
+        _messageText.text = GetMessage(canClaim);
+    }
+
+    private string GetMessage(bool canClaim)
+    {
+        // 1. 서버 시각을 받지 못했으면 받을 수 없는 이유를 보여 준다.
+        if (AttendanceManager.Instance.HasClockSyncFailed)
+        {
+            return SyncFailedMessage;
+        }
+
+        // 2. 아직 받는 중이면 기다려 달라고 보여 준다.
+        if (!AttendanceManager.Instance.IsClockSynced)
+        {
+            return SyncingMessage;
+        }
+
+        // 3. 서버 날짜로 판정한 결과를 보여 준다.
+        return canClaim ? ReadyMessage : ClaimedMessage;
     }
 
     private void OnRewardTableLoaded()

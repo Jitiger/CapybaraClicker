@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,8 +24,11 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     // 서버에서 받아 둔 보상 표. 다 받기 전에는 없다.
     private AttendanceRewardTable _rewardTable;
 
-    // 앱 복귀 때 달라졌는지 견주려고 들고 있는 직전의 "오늘 받을 수 있는가".
-    private bool _lastCanClaim;
+    // 서버 시각을 받는 중이면 true다. 그동안 또 받지 않는다.
+    private bool _isSyncing;
+
+    // 서버 시각을 받으려다 실패했으면 true다. 출석 창이 이유를 보여 준다.
+    private bool _hasClockSyncFailed;
 
     // 출석 상태가 바뀔 때마다 바뀐 상태와 함께 호출되는 이벤트. RedDot과 출석 창이 함께 갱신된다.
     public event Action<IReadOnlyAttendance> OnAttendanceChanged;
@@ -34,15 +38,14 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
     protected override void OnAwake()
     {
-        // 오늘 날짜는 기기 시계에서 읽는다(ADR-1).
-        _dateProvider = new DeviceDateProvider();
+        // 오늘 날짜는 기기가 아니라 게임 서버의 시계에서 읽는다. 기기 날짜는 플레이어가 바꿀 수 있다.
+        _dateProvider = new ServerDateProvider();
 
         // 로그인하지 않았으면 경고를 남기고 로그인 씬을 연다. 씬이 바뀌기 전까지는 처음 출석으로 들고 있는다.
         if (AccountManager.Instance == null || !AccountManager.Instance.IsLoggedIn)
         {
             Debug.LogWarning("로그인한 계정이 없어 LoginScene을 엽니다. (AttendanceManager)");
             _attendance = new Attendance();
-            _lastCanClaim = _attendance.CanClaim(_dateProvider.Today);
             SceneManager.LoadScene(LoginSceneName);
             return;
         }
@@ -50,11 +53,40 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
         // 로그인한 계정의 저장소를 만들어 저장된 출석을 불러온다.
         _repository = new PlayerPrefsAttendanceRepository(AccountManager.Instance.Email);
         _attendance = _repository.Load();
-        _lastCanClaim = _attendance.CanClaim(_dateProvider.Today);
 
         // 보상 표는 기획 에셋이 아니라 게임 서버의 CSV에서 받아 온다.
         _rewardSource = new ServerAttendanceRewardSource(_rewardTableUrl);
         LoadRewardTable();
+
+        // 게임이 시작될 때 서버 시각을 한 번 받는다.
+        SyncClockAsync().Forget();
+    }
+
+    // 서버 시각을 받아 두고, 받을 수 있는 상태가 바뀌었으면 알린다.
+    private async UniTaskVoid SyncClockAsync()
+    {
+        // 1. 이미 받는 중이면 또 받지 않는다. 시작과 앱 복귀가 겹칠 수 있다.
+        if (_isSyncing)
+        {
+            return;
+        }
+
+        // 2. 서버에 지금 시각을 묻는다.
+        _isSyncing = true;
+        bool isSynced = await ServerClock.SyncAsync();
+        _isSyncing = false;
+
+        // 3. 기다리는 사이에 매니저가 사라졌으면 더 할 일이 없다.
+        if (this == null)
+        {
+            return;
+        }
+
+        // 4. 받지 못했는지 적어 둔다. 전에 받아 둔 시각이 있으면 그 시각으로 계속 판정한다.
+        _hasClockSyncFailed = !isSynced;
+
+        // 5. 받을 수 있는 상태가 바뀌었으니 알린다. 실패해도 출석 창이 이유를 보이도록 알린다.
+        OnAttendanceChanged?.Invoke(_attendance);
     }
 
     // 서버에서 보상 표를 받아 둔다. 부른 쪽이 기다리지 않으므로 async void로 둔다.
@@ -119,14 +151,31 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
     // 지금 들고 있는 출석 상태. 읽기만 할 수 있다.
     public IReadOnlyAttendance Current => _attendance;
 
-    // 오늘 보상을 받을 수 있는가.
-    public bool CanClaim => _attendance != null && _attendance.CanClaim(_dateProvider.Today);
+    // 서버 시각을 받아 오늘 날짜를 알 수 있는가. 받기 전에는 보상을 줄 수 없다.
+    public bool IsClockSynced => ServerClock.IsSynced;
 
-    // 오늘 받을 칸(1~7). 이미 받았으면 없다.
-    public int? ClaimableDay => _attendance?.GetClaimableDay(_dateProvider.Today);
+    // 서버 시각을 받으려다 실패했고, 그 전에 받아 둔 시각도 없는가. 출석 창이 이유를 보여 준다.
+    public bool HasClockSyncFailed => _hasClockSyncFailed && !ServerClock.IsSynced;
 
-    // 체크로 보일 칸 수(0~7).
-    public int CheckedCount => _attendance != null ? _attendance.GetCheckedCount(_dateProvider.Today) : 0;
+    // 오늘 보상을 받을 수 있는가. 서버 시각을 받기 전에는 받을 수 없다.
+    public bool CanClaim => IsClockSynced && _attendance != null && _attendance.CanClaim(_dateProvider.Today);
+
+    // 오늘 받을 칸(1~7). 이미 받았거나 서버 시각을 받기 전이면 없다.
+    public int? ClaimableDay => IsClockSynced ? _attendance?.GetClaimableDay(_dateProvider.Today) : null;
+
+    // 체크로 보일 칸 수(0~7). 서버 시각을 받기 전에는 저장된 받은 칸 수를 그대로 보인다.
+    public int CheckedCount
+    {
+        get
+        {
+            if (_attendance == null)
+            {
+                return 0;
+            }
+
+            return IsClockSynced ? _attendance.GetCheckedCount(_dateProvider.Today) : _attendance.ClaimedCount;
+        }
+    }
 
     // 서버에서 보상 표를 받아 쓸 수 있는 상태인가.
     public bool IsRewardTableReady => _rewardTable != null;
@@ -145,6 +194,12 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
     public bool TryClaim()
     {
+        // 서버 시각을 받기 전에는 오늘이 며칠인지 모르므로 받지 못하게 막는다.
+        if (!IsClockSynced)
+        {
+            return false;
+        }
+
         // 한 번의 수령에서 날짜는 한 번만 읽는다(ADR-4).
         DateTime today = _dateProvider.Today;
         if (_attendance == null || !_attendance.TryClaim(today))
@@ -154,27 +209,19 @@ public class AttendanceManager : SingletonBehaviour<AttendanceManager>
 
         // 받은 것으로 적고 저장한 뒤 한 번만 알린다. 저장소가 없으면(로그인 전) 저장하지 않는다.
         _repository?.Save(_attendance);
-        _lastCanClaim = _attendance.CanClaim(today);
         OnAttendanceChanged?.Invoke(_attendance);
         return true;
     }
 
     private void OnApplicationFocus(bool hasFocus)
     {
-        // 앱으로 돌아왔을 때만 다시 판정한다(ADR-5).
-        if (!hasFocus || _attendance == null)
+        // 앱으로 돌아왔을 때만 다시 판정한다(ADR-5). 로그인 전이면 저장소가 없으므로 하지 않는다.
+        if (!hasFocus || _repository == null)
         {
             return;
         }
 
-        // 받을 수 있는 상태가 달라졌을 때만 한 번 알린다. 같은 날이면 아무것도 하지 않는다.
-        bool canClaim = _attendance.CanClaim(_dateProvider.Today);
-        if (canClaim == _lastCanClaim)
-        {
-            return;
-        }
-
-        _lastCanClaim = canClaim;
-        OnAttendanceChanged?.Invoke(_attendance);
+        // 백그라운드에 있는 동안 시간이 흘렀으므로 서버 시각을 다시 받는다. 다 받으면 SyncClockAsync가 알린다.
+        SyncClockAsync().Forget();
     }
 }
